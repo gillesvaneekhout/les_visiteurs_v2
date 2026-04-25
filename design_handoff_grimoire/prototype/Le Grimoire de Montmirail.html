@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=1440"/>
+<title>Le Grimoire de Montmirail — Prototype</title>
+<link rel="stylesheet" href="grimoire.css"/>
+<style>
+  html, body { margin:0; padding:0; background:#0E0A07; color:#E8D7A6; font-family:'Figtree',system-ui,sans-serif; }
+  body {
+    background-color:#0E0A07;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(233,185,73,0.08), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 80% 80%, rgba(116,88,232,0.06), transparent 70%),
+      radial-gradient(circle at 8% 30%, rgba(255,214,107,0.025) 0, transparent 1.5px),
+      radial-gradient(circle at 60% 50%, rgba(255,214,107,0.02) 0, transparent 1.2px),
+      radial-gradient(circle at 30% 80%, rgba(255,214,107,0.025) 0, transparent 1.6px);
+  }
+
+  /* Layout grid */
+  .doc { max-width: 1320px; margin: 0 auto; padding: 60px 40px 120px; }
+
+  /* Document header */
+  .doc-head { text-align:center; margin-bottom: 64px; position:relative; }
+  .doc-head .stamp {
+    display:inline-block; padding:6px 14px; border:1px solid #8C6418;
+    color:#FFD66B; font-family:'Telefon',serif; font-weight:900; font-size:11px; letter-spacing:0.22em; text-transform:uppercase;
+    border-radius:2px; background:rgba(255,214,107,0.06);
+  }
+  .doc-head h1 {
+    font-family:'Telefon',serif; font-weight:900; font-size:84px; line-height:0.92;
+    color:#FFD66B; margin: 18px 0 8px; letter-spacing:-0.02em; text-transform:uppercase;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.06), 0 4px 24px rgba(255,214,107,0.15);
+  }
+  .doc-head .subtitle {
+    font-family:'Telefon',serif; font-style:italic; font-size:22px; color:#C4A867; margin-top:6px;
+  }
+  .doc-head .meta {
+    margin-top: 28px; display:flex; justify-content:center; gap:40px; font-size:12px; color:#8C7A4A;
+    text-transform:uppercase; letter-spacing:0.18em;
+  }
+  .doc-head .meta span { font-family:'Telefon',serif; font-weight:700; }
+  .doc-head .meta span b { color:#E8D7A6; font-weight:900; }
+
+  /* Hero band w/ device */
+  .stage {
+    display:grid; grid-template-columns: 1fr 460px 1fr; gap: 32px;
+    align-items:start; margin-top: 40px;
+  }
+  .device-wrap {
+    position: sticky; top: 30px;
+    display:flex; justify-content:center;
+    z-index:5;
+  }
+  .device-wrap .caption {
+    position:absolute; bottom:-44px; left:0; right:0; text-align:center;
+    font-family:'Telefon',serif; font-weight:700; font-size:11px; letter-spacing:0.2em; color:#8C7A4A;
+    text-transform:uppercase;
+  }
+
+  /* Annotations */
+  .ann { margin-bottom: 56px; }
+  .ann.left { text-align:right; }
+  .ann.right { text-align:left; }
+  .ann .num {
+    display:inline-flex; align-items:center; gap:10px;
+    font-family:'Telefon',serif; font-weight:900; font-size:11px; letter-spacing:0.22em; color:#FFD66B;
+    text-transform:uppercase; margin-bottom:10px;
+  }
+  .ann .num .glyph {
+    width:34px; height:34px; display:grid; place-items:center;
+    border:1px solid #8C6418; border-radius:50%; font-size:14px; color:#FFD66B;
+    background: radial-gradient(circle, rgba(255,214,107,0.14), rgba(255,214,107,0.02));
+  }
+  .ann h2 {
+    font-family:'Telefon',serif; font-weight:900; font-size:32px; line-height:1.05; color:#FFD66B;
+    margin: 0 0 12px; letter-spacing:-0.01em; text-transform:uppercase;
+  }
+  .ann h2 em { font-family:'Telefon',serif; font-weight:400; font-style:italic; color:#C4A867; text-transform:none; letter-spacing:0; font-size:0.85em; }
+  .ann p {
+    font-family:'Figtree',sans-serif; font-weight:400; font-size:15px; line-height:1.55; color:#C4A867;
+    margin: 0 0 10px; max-width: 360px;
+  }
+  .ann.right p { margin-right:0; }
+  .ann.left p { margin-left:auto; }
+  .ann .pull {
+    margin-top:14px; padding:14px 16px; border-radius:3px;
+    background: rgba(255,214,107,0.05); border: 1px solid rgba(233,185,73,0.2);
+    border-left: 3px solid #E9B949;
+    max-width: 360px;
+  }
+  .ann.left .pull { margin-left:auto; border-left:none; border-right:3px solid #E9B949; }
+  .ann .pull .lbl {
+    font-family:'Telefon',serif; font-weight:900; font-size:9.5px; letter-spacing:0.22em; color:#8C7A4A;
+    text-transform:uppercase; margin-bottom:4px;
+  }
+  .ann .pull .q {
+    font-family:'Telefon',serif; font-weight:700; font-size:15.5px; color:#FFD66B; line-height:1.3;
+  }
+
+  /* Connector dots */
+  .dot {
+    display:inline-block; width:6px; height:6px; border-radius:50%;
+    background:#E9B949; box-shadow:0 0 8px rgba(255,214,107,0.6);
+    vertical-align:middle; margin: 0 6px;
+  }
+
+  /* Goto-screen launcher pills below device */
+  .launcher { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top: 64px; padding: 0 30px; }
+  .launcher button {
+    cursor:pointer; padding:8px 14px; border-radius:3px;
+    background: rgba(232,215,166,0.05); border:1px solid rgba(233,185,73,0.25);
+    color:#C4A867; font-family:'Telefon',serif; font-weight:700; font-size:11px; letter-spacing:0.12em; text-transform:uppercase;
+    transition: all 120ms;
+  }
+  .launcher button:hover { background: rgba(255,214,107,0.12); color:#FFD66B; border-color:#FFD66B; }
+  .launcher button.active { background: rgba(255,214,107,0.18); color:#FFD66B; border-color:#FFD66B; }
+
+  /* Section divider — laurel */
+  .laurel {
+    text-align:center; margin: 80px 0 30px;
+    font-family:'Telefon',serif; font-weight:900; font-size:11px; letter-spacing:0.4em; color:#8C6418;
+    text-transform:uppercase;
+  }
+  .laurel::before, .laurel::after {
+    content: '◆ ◆ ◆'; color:#5C4416; margin: 0 16px; letter-spacing:0.2em;
+  }
+
+  /* Footer chapter — full width feature for items 6/7 */
+  .full-chapter {
+    margin-top: 100px; display:grid; grid-template-columns: 1fr 1fr; gap: 60px;
+    padding: 50px 30px; border-top:1px solid rgba(140,100,24,0.4); border-bottom:1px solid rgba(140,100,24,0.4);
+    background: linear-gradient(180deg, rgba(255,214,107,0.025), transparent);
+  }
+  .full-chapter h2 {
+    font-family:'Telefon',serif; font-weight:900; font-size:32px; line-height:1.05; color:#FFD66B;
+    margin: 0 0 14px; text-transform:uppercase;
+  }
+  .voice-table {
+    font-family:'Figtree',sans-serif; font-size:13px; color:#C4A867; line-height:1.5;
+  }
+  .voice-table .row { display:grid; grid-template-columns: 110px 1fr; gap: 14px; padding: 9px 0; border-top:1px solid rgba(140,100,24,0.25); }
+  .voice-table .row:first-child { border-top:none; }
+  .voice-table .who {
+    font-family:'Telefon',serif; font-weight:900; font-size:11px; letter-spacing:0.14em; text-transform:uppercase;
+  }
+  .voice-table .who.j { color:#FF7A11; }
+  .voice-table .who.g { color:#7458E8; }
+  .voice-table .who.s { color:#C8392A; }
+  .voice-table .line { font-family:'Telefon',serif; font-weight:600; font-size:14px; color:#E8D7A6; font-style:italic; }
+  .voice-table .ctx { font-size:11px; color:#8C7A4A; margin-top:2px; }
+
+  /* Closing manifesto */
+  .closing {
+    margin-top: 80px; text-align:center; padding: 40px 20px;
+  }
+  .closing .quote {
+    font-family:'Telefon',serif; font-weight:700; font-style:italic; font-size:28px; color:#FFD66B;
+    line-height:1.2; max-width:680px; margin: 0 auto;
+  }
+  .closing .sig {
+    margin-top: 16px; font-family:'Telefon',serif; font-weight:900; font-size:11px; letter-spacing:0.22em; color:#8C7A4A;
+    text-transform:uppercase;
+  }
+
+  /* Phone screen base — for screens that need scroll inside frame */
+  .phone-screen-wrap {
+    width: 402px; height: 874px; overflow: hidden; border-radius: 56px;
+    background: #0E0A07;
+  }
+</style>
+</head>
+<body>
+  <div class="doc">
+    <!-- ───────── DOC HEADER ───────── -->
+    <header class="doc-head">
+      <div class="stamp">◆ Pitch grimoire ◆ Concept v0.1</div>
+      <h1>Le Grimoire<br/>de Montmirail</h1>
+      <div class="subtitle">« Diiiiingueu ! » — apprends Les Visiteurs par cœur, mortecouille.</div>
+      <div class="meta">
+        <span>format · <b>PWA</b></span>
+        <span>cible · <b>BOYS-TRIP</b></span>
+        <span>matière · <b>VISITEURS I + II + III</b></span>
+        <span>corpus · <b>FLEXIBLE</b></span>
+      </div>
+    </header>
+
+    <!-- ───────── STAGE: device + annotations ───────── -->
+    <div class="stage">
+
+      <!-- LEFT column: chapters 0, 1, 3, 5 -->
+      <div>
+        <section class="ann left">
+          <div class="num"><span class="glyph">0</span> Le serment</div>
+          <h2>Premier ouvrage<br/><em>(le wizard, en 4 cartes)</em></h2>
+          <p>Pas un onboarding qui scrolle pendant 8 écrans. <b>Quatre cartes</b>, dans la voix du film&nbsp;: Godefroy intone la règle, Jacquouille la chambre, et la <b>vraie voix</b> du personnage joue d'un tap sur le bouton « écouter ».</p>
+          <p>Carte III&nbsp;: <b>une mini-épreuve</b> tout de suite — un texte à trous, 4 options, le verdict de Jacquouille en bas. Tu sens la boucle avant qu'on te demande quoi que ce soit.</p>
+          <p>Carte IV&nbsp;: le carrefour. <i>Créer une compagnie</i>, <i>rejoindre par lien</i>, ou <i>partir seul</i>. Le solo n'est pas planqué dans un menu — c'est un choix de premier plan.</p>
+          <div class="pull">
+            <div class="lbl">◆ La voix d'origine</div>
+            <div class="q">Chaque carte du wizard porte un extrait audio du film. Pas de doublage IA — la vraie voix de Reno et Clavier, ou rien.</div>
+          </div>
+        </section>
+
+        <section class="ann left" style="margin-top:120px">
+          <div class="num"><span class="glyph">I</span> Premier office</div>
+          <h2>L'écran d'accueil<br/><em>(le tour de garde)</em></h2>
+          <p>Pas de feed, pas de cartes-leçons à la Duolingo. Une seule page qui s'ouvre sur la même chose chaque jour&nbsp;: ta bougie, la phrase recommandée, et ton rang dans le groupe.</p>
+          <p>La phrase du jour est un teaser&nbsp;: tu ne sais ni qui la dit, ni le mot exact. Tu cliques pour aller la trouver. Si tu en veux plus, tu en chaînes une autre.</p>
+          <div class="pull">
+            <div class="lbl">◆ La règle</div>
+            <div class="q">Une session = 4 exercices, 3 minutes. Joue autant que tu veux. Le streak compte les jours, pas les sessions.</div>
+          </div>
+        </section>
+
+        <section class="ann left" style="margin-top:120px">
+          <div class="num"><span class="glyph">III</span> Le mot exact <span style="color:#C8392A">★ pièce maîtresse</span></div>
+          <h2>Texte à trous<br/><em>(le boss de la session)</em></h2>
+          <p>Sur six exercices, <b>trois sont des trous à boucher</b>. C'est le seul moment où tu dois <i>te dire le mot dans la tête</i> — pas le reconnaître, le <b>recracher</b>. Le reste (fragment, qui parle, juron) c'est du chauffe-plat. Le cloze, c'est le rôti.</p>
+          <p>Trois choses qui font la différence&nbsp;: <b>(1)</b> les distracteurs sont <b>écrits à la main</b> par phrase — pas piochés au hasard du corpus. <i>« C'est un&nbsp;___ qui puir la merdasse »</i> propose <code>félon · larron · manant · fripon</code>. Tous plausibles, tous médiévaux, tous faux sauf un.</p>
+          <p><b>(2)</b> Les phrases longues ont <b>plusieurs trous</b>. <i>« Arrêtez votre&nbsp;___&nbsp;! Messire veut&nbsp;___&nbsp;! »</i> — chariotte / glairer. Tu reconstruis le rythme du film, pas juste un mot isolé.</p>
+          <p><b>(3)</b> Sceau apposé&nbsp;: la phrase entière s'affiche en gros, le mot juste souligné en or. Une demi-seconde de silence imposée — Jacquouille la lit dans ta tête. Tape pour la suite, pas plus.</p>
+          <div class="pull">
+            <div class="lbl">◆ Pourquoi c'est le pivot</div>
+            <div class="q">Pas moyen de deviner au feeling. Tu sais le mot, ou tu le sais pas. Le reste, c'est de l'amusement.</div>
+          </div>
+        </section>
+
+        <section class="ann left" style="margin-top:120px">
+          <div class="num"><span class="glyph">III.x</span> Mode bonus</div>
+          <h2>Le grimoire des trous<br/><em>— cloze infini, pas de cœurs</em></h2>
+          <p>Hors ration. Une entrée à part sur le tour de garde, en pointillés dorés. <b>Tu tapes jusqu'à ce que tu rates</b> — ta série monte, ton record reste. C'est le mode pour ceux qui veulent <b>juste les trous</b>, sans la cérémonie autour.</p>
+          <p>Pas de hearts, pas de outro, pas de "ration tenue". Juste&nbsp;: trou, mot, sceau, suivant. La meilleure série s'affiche dans le bandeau du bas — c'est le seul score qui compte.</p>
+          <div class="pull">
+            <div class="lbl">◆ À quoi ça sert</div>
+            <div class="q">Le warm-up dans la chariotte. La poussée à 22h. Le défi qu'on lance dans le groupe&nbsp;: « j'ai fait 14 d'affilée, fais mieux. »</div>
+          </div>
+        </section>
+
+        <section class="ann left" style="margin-top:120px">
+          <div class="num"><span class="glyph">V</span> Le sceau</div>
+          <h2>L'écran de fin<br/><em>(le moment screenshot)</em></h2>
+          <p>Pas de "+50 XP" tout sec. À la fin de la session, on <b>scelle une phrase</b> dans ta collection — animé d'un cachet de cire — et Godefroy rend son verdict en majuscules.</p>
+          <p>C'est l'écran fait pour le screenshot. Bouton "Partager au groupe" en gros. Le visuel sort déjà avec le cachet et la phrase, prêt à coller.</p>
+          <div class="pull">
+            <div class="lbl">◆ Le hook</div>
+            <div class="q">"RATION TENUE." en lettres d'or sur fond noir. Personne ne résiste.</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- CENTER: phone -->
+      <div class="device-wrap">
+        <div id="device-mount"></div>
+      </div>
+
+      <!-- RIGHT column: chapters 0.b, 2, 4 -->
+      <div>
+        <section class="ann right">
+          <div class="num"><span class="glyph">0.b</span> Le solitaire</div>
+          <h2>Pèlerin sans compagnie<br/><em>— le solo n'est pas un châtiment</em></h2>
+          <p>Si tu zappes la compagnie, l'app reste belle. Même bougie, même ration du jour, même verdict de Godefroy. Ce qui change&nbsp;: le bloc <b>« La Compagnie »</b> devient cinq sièges vides en pointillés autour du feu, avec une phrase honnête.</p>
+          <div class="pull" style="border-left:3px solid #FFD66B;background:rgba(255,214,107,0.06);">
+            <div class="lbl">◆ Le ton</div>
+            <div class="q" style="color:#FFE5D3;">"Pas de compagnie ? Pas de honte. Mais c'est moins drôle seul."</div>
+          </div>
+          <p>En bas, trois lignes sèches&nbsp;: ce que tu débloques en bande (tournois, lanterne rouge, tableau d'honneur). Pas de surenchère, pas d'écran modal — juste une porte ouverte.</p>
+          <p>Le sélecteur de groupe en haut à droite est un <b>chip pointillé « SEUL ▾ »</b>. En bande, il se remplit en or et affiche le nom du groupe. Multi-compagnies&nbsp;: tu peux passer du « Boys-trip » au « Famille » en deux taps.</p>
+        </section>
+
+        <section class="ann right" style="margin-top:120px">
+          <div class="num"><span class="glyph">II</span> Le fragment</div>
+          <h2>Reconnais<br/>la matière<em> — pas la forme</em></h2>
+          <p>Premier exercice de la session&nbsp;: un <b>seul mot</b> du film est mis en avant (« glairer », « pourpoint », « twister »). À toi de retrouver de quelle phrase il vient, parmi 4&nbsp;qui se ressemblent.</p>
+          <p>L'objectif n'est pas de <i>répéter</i>. C'est de <b>reconnaître l'ADN</b> d'une phrase.</p>
+          <div class="pull">
+            <div class="lbl">◆ Les fausses pistes</div>
+            <div class="q">Les 3 mauvaises options ont le même style et le même personnage. Ça ne se devine pas au feeling.</div>
+          </div>
+        </section>
+
+        <section class="ann right" style="margin-top:120px">
+          <div class="num"><span class="glyph">IV</span> Tape le juron</div>
+          <h2>Écris-le<br/><em>au clavier</em></h2>
+          <p>Dernier exercice — le plus dur. Plus de QCM. Un indice ("Godefroy en colère, finit en -ouille"), et tu tapes le mot.</p>
+          <p>Accents et ponctuation pardonnés&nbsp;: <i>Mortecouille</i> = <i>mortecouille</i> = <i>Mortecouille&nbsp;!</i>. Mais pas de pardon sur le mot lui-même.</p>
+          <div class="pull">
+            <div class="lbl">◆ Pourquoi à la fin</div>
+            <div class="q">Tu tapes la phrase en grosses lettres dorées. C'est le moment où elle rentre vraiment dans la tête.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Phone screen launcher row -->
+    <div class="launcher">
+      <button data-screen="onboarding">0 — Serment</button>
+      <button data-screen="solo">0.b — Solo</button>
+      <button data-screen="home" class="active">I — Tour de garde</button>
+      <button data-screen="ex1">II — Fragment</button>
+      <button data-screen="ex2">II.b — Qui parle</button>
+      <button data-screen="ex3">III — Cloze (félon)</button>
+      <button data-screen="ex3b">III.b — Cloze (twister)</button>
+      <button data-screen="ex3c">III.c — Cloze multi (chariotte)</button>
+      <button data-screen="trous">III.x — Grimoire des trous</button>
+      <button data-screen="ex4">IV — Juron</button>
+      <button data-screen="outro">V — Sceau</button>
+      <button data-screen="leaderboard">VI — Compagnie</button>
+      <button data-screen="profile">VII — Cape</button>
+      <button data-screen="comp-create">VIII — Sceller compagnie</button>
+      <button data-screen="comp-join">VIII.b — Rejoindre</button>
+      <button data-screen="settings">IX — Réglages</button>
+      <button data-screen="share">X — Partage WhatsApp</button>
+      <button data-screen="notifs">XI — Le héraut</button>
+      <button data-screen="curation">XII — Curation (admin)</button>
+    </div>
+
+    <div class="laurel">La suite</div>
+
+    <!-- ───────── FULL-WIDTH CHAPTER VI : LEADERBOARD ───────── -->
+    <section class="full-chapter">
+      <div>
+        <div class="num" style="font-family:'Telefon',serif;font-weight:900;font-size:11px;letter-spacing:0.22em;color:#FFD66B;text-transform:uppercase;margin-bottom:10px">
+          ◆ VI — La compagnie
+        </div>
+        <h2>Le tableau d'honneur<br/><em style="font-family:'Telefon',serif;font-weight:400;font-style:italic;color:#C4A867;text-transform:none;letter-spacing:0;font-size:0.85em">— pas un classement, un blason</em></h2>
+        <p style="font-size:15px;line-height:1.55;color:#C4A867;max-width:none;">Pas un leaderboard générique. C'est <b>la bande</b>&mdash;une ligne par pote, avec le sigil du personnage qu'il aime, et son rang (Pèlerin → Écuyer → Chevalier → Seigneur). Trois onglets&nbsp;: <b>XP</b>, <b>Streak</b>, <b>Phrases sues</b>.</p>
+        <p style="font-size:15px;line-height:1.55;color:#C4A867;max-width:none;">L'arme secrète&nbsp;: <b>la lanterne rouge</b>. Chaque jour, le dernier du groupe est encadré en rouge, avec un bouton "Le balancer au groupe →" qui génère un message moqueur prêt à coller. Le chambrage <i>est</i> la rétention.</p>
+        <div class="pull" style="max-width:none;border-left:3px solid #C8392A;background:rgba(200,57,42,0.08);">
+          <div class="lbl">◆ Lanterne rouge du jour</div>
+          <div class="q" style="color:#FFE5D3;">"Yann a 1 phrase apprise. <span style="color:#FFB39E">'Mortecouille…'</span>"</div>
+        </div>
+      </div>
+      <div>
+        <h2 style="font-size:28px">Ton profil<br/><em style="font-family:'Telefon',serif;font-weight:400;font-style:italic;color:#C4A867;text-transform:none;letter-spacing:0;font-size:0.85em">— ton blason</em></h2>
+        <p style="font-size:15px;line-height:1.55;color:#C4A867;max-width:none;"><b>Pas de profil classique en tableau.</b> Un <b>blason</b> avec ton initiale, ta devise, ton rang en gros, et <b>ta collection</b>&nbsp;: combien de phrases tu connais par personnage (Godefroy, Jacquouille, Jacquart, Béatrice).</p>
+        <p style="font-size:15px;line-height:1.55;color:#C4A867;max-width:none;">En bas, tes <b>joyaux</b>&nbsp;: tes 3 phrases préférées. C'est ce que tu colles en story, en signature, en chambrage de groupe.</p>
+        <div class="pull" style="max-width:none;">
+          <div class="lbl">◆ Toujours un objectif</div>
+          <div class="q">"Chevalier · 18 / 24 → Seigneur de Montmirail." Le rang est un pourcentage du grimoire — il s'ajuste si le corpus grandit.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── FULL-WIDTH CHAPTER VII : VOICE BANK ───────── -->
+    <section class="full-chapter" style="grid-template-columns: 0.7fr 1fr;">
+      <div>
+        <div class="num" style="font-family:'Telefon',serif;font-weight:900;font-size:11px;letter-spacing:0.22em;color:#FFD66B;text-transform:uppercase;margin-bottom:10px">
+          ◆ VII — La parole vive
+        </div>
+        <h2>Voice bank<br/><em style="font-family:'Telefon',serif;font-weight:400;font-style:italic;color:#C4A867;text-transform:none;letter-spacing:0;font-size:0.85em">— Jacquouille pour le banter,<br/>Godefroy pour le verdict</em></h2>
+        <p style="font-size:15px;line-height:1.55;color:#C4A867;max-width:none;">Tous les textes de l'app sont écrits en deux voix. <b>Jacquouille</b> parle quand tu réussis, quand tu rates de peu, quand tu ouvres l'app — la voix de la bande, du chambrage, du juron.</p>
+        <p style="font-size:15px;line-height:1.55;color:#C4A867;max-width:none;"><b>Godefroy</b> parle quand c'est sérieux&nbsp;: verdict final, rang gagné, cachet sur la phrase. Voix d'autorité, en majuscules.</p>
+        <p style="font-size:15px;line-height:1.55;color:#C4A867;max-width:none;">Pas besoin d'audio&nbsp;: tout passe par l'<b>écriture</b>. Si tu rajoutes du son plus tard, c'est en bonus.</p>
+      </div>
+      <div class="voice-table">
+        <div class="row"><div class="who j">Jacquouille</div><div><div class="line">"Ohé, mon bon seigneur, c'est l'heure du parchemin&nbsp;!"</div><div class="ctx">Notif quotidienne · 19h</div></div></div>
+        <div class="row"><div class="who j">Jacquouille</div><div><div class="line">"Diiiiingueu&nbsp;!"</div><div class="ctx">Bonne réponse · simple</div></div></div>
+        <div class="row"><div class="who j">Jacquouille</div><div><div class="line">"Mortecouille… t'as glairé à côté."</div><div class="ctx">Mauvaise réponse · doux</div></div></div>
+        <div class="row"><div class="who j">Jacquouille</div><div><div class="line">"Okaaaay…"</div><div class="ctx">Score moyen · clin d'œil</div></div></div>
+        <div class="row"><div class="who g">Godefroy</div><div><div class="line">"BEL EXPLOIT, GENTIL CHEVALIER."</div><div class="ctx">Sans-faute</div></div></div>
+        <div class="row"><div class="who g">Godefroy</div><div><div class="line">"QUE TRÉPASSE QUI FAIBLIT."</div><div class="ctx">Streak cassée</div></div></div>
+        <div class="row"><div class="who g">Godefroy</div><div><div class="line">"En chariotte et silence — à demain, mon aïeul."</div><div class="ctx">Fin de session · signature</div></div></div>
+        <div class="row"><div class="who s">Système</div><div><div class="line">"Phrase ajoutée à ta collection."</div><div class="ctx">Apprise · neutre</div></div></div>
+        <div class="row"><div class="who s">Système</div><div><div class="line">"+1 jour de streak."</div><div class="ctx">Neutre</div></div></div>
+      </div>
+    </section>
+
+    <!-- ───────── CLOSING ───────── -->
+    <div class="closing">
+      <div class="quote">« Si tu sais pas la phrase, tu la sais pas — point. Et si tu la sais, tu la balances au prochain dîner. »</div>
+      <div class="sig">— Doctrine du grimoire · v0.1 · 3 jours dev</div>
+    </div>
+  </div>
+
+  <!-- React + Babel -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script src="data.js?v=2"></script>
+  <script src="voice.js?v=2"></script>
+  <script src="store.js?v=1"></script>
+  <script type="text/babel" src="ios-frame.jsx?v=2"></script>
+  <script type="text/babel" src="ui-shared.jsx?v=2"></script>
+  <script type="text/babel" src="screen-home.jsx?v=2"></script>
+  <script type="text/babel" src="screen-session.jsx?v=2"></script>
+  <script type="text/babel" src="screen-extras.jsx?v=2"></script>
+  <script type="text/babel" src="screen-onboarding.jsx?v=2"></script>
+  <script type="text/babel" src="screen-solo.jsx?v=2"></script>
+  <script type="text/babel" src="screen-flows.jsx?v=2"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    function App() {
+      const [screen, setScreen] = useState('home');
+
+      // Listen to launcher buttons
+      useEffect(() => {
+        const handler = (e) => {
+          const btn = e.target.closest('[data-screen]');
+          if (!btn) return;
+          const s = btn.getAttribute('data-screen');
+          setScreen(s);
+          document.querySelectorAll('.launcher button').forEach(b => b.classList.toggle('active', b === btn));
+        };
+        document.querySelector('.launcher').addEventListener('click', handler);
+        return () => document.querySelector('.launcher')?.removeEventListener('click', handler);
+      }, []);
+
+      let inner;
+      if (screen === 'home') {
+        inner = <window.Home onStart={() => setScreen('ex1')} onTrous={() => setScreen('trous')}/>;
+      } else if (screen === 'onboarding') {
+        inner = <window.Onboarding onDone={()=>setScreen('home')}/>;
+      } else if (screen === 'solo') {
+        inner = <window.HomeSolo onStart={()=>setScreen('ex1')} onCreateGroup={()=>setScreen('comp-create')} onJoinGroup={()=>setScreen('comp-join')}/>;
+      } else if (screen === 'leaderboard') {
+        inner = <window.Leaderboard/>;
+      } else if (screen === 'profile') {
+        inner = <window.Profile/>;
+      } else if (screen === 'comp-create') {
+        inner = <window.CompagnieCreate onCancel={()=>setScreen('home')} onDone={()=>setScreen('home')}/>;
+      } else if (screen === 'comp-join') {
+        inner = <window.CompagnieJoin onCancel={()=>setScreen('home')} onDone={()=>setScreen('home')}/>;
+      } else if (screen === 'settings') {
+        inner = <window.Settings onClose={()=>setScreen('home')}/>;
+      } else if (screen === 'share') {
+        inner = <window.ShareCard onClose={()=>setScreen('home')}/>;
+      } else if (screen === 'notifs') {
+        inner = <window.NotifMocks onClose={()=>setScreen('home')}/>;
+      } else if (screen === 'curation') {
+        inner = <window.Curation onClose={()=>setScreen('home')}/>;
+      } else {
+        // Session screen, but jumped to specific exercise
+        inner = <SessionAt screen={screen} onExit={() => setScreen('home')}/>;
+      }
+
+      return (
+        <window.IOSDevice width={402} height={874} dark={true}>
+          <div style={{ position:'absolute', inset:0 }}>
+            {inner}
+          </div>
+        </window.IOSDevice>
+      );
+    }
+
+    // Bridge component to start Session at a particular step
+    function SessionAt({ screen, onExit }) {
+      // session uses internal step state; we just render Session and use a key reset
+      // For specific screens we override
+      if (screen === 'outro') {
+        // synthesize an outro view
+        return <window.Session key={screen} onExit={onExit} __startStep={6}/>;
+      }
+      if (screen === 'trous') {
+        return <window.GrimoireDesTrous key={screen} onExit={onExit}/>;
+      }
+      // Map launcher screens to internal session steps
+      // total = 6: 0=fragment, 1=qui-parle, 2=cloze1, 3=cloze2, 4=cloze3, 5=juron
+      return <window.Session key={screen} onExit={onExit} __startStep={ {ex1:0, ex2:1, ex3:2, ex3b:3, ex3c:4, ex4:5}[screen] || 0 }/>;
+    }
+
+    ReactDOM.createRoot(document.getElementById('device-mount')).render(<App/>);
+  </script>
+</body>
+</html>
