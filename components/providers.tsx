@@ -2,13 +2,16 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { Toaster } from "sonner";
 
 /**
  * Client-side providers — wraps the whole tree below the root layout.
  *
- * Wave 0 includes only TanStack Query (server-state cache). Zustand stores
- * are colocated with their feature (e.g. lib/stores/session-store.ts in
- * Wave 1) and don't need a Provider since Zustand uses module-level state.
+ * Wave 0: TanStack Query for server state.
+ * Wave 1b: + Sonner Toaster for non-modal notifications (auth flow etc.)
+ *
+ * Zustand stores live module-level (no Provider needed) — colocated with
+ * their feature: lib/stores/session-store.ts and onboarding-store.ts.
  *
  * The `useState(() => new QueryClient())` pattern keeps a single client
  * instance per page load — important so cache survives across rerenders.
@@ -30,5 +33,29 @@ export function Providers({ children }: { children: ReactNode }) {
       })
   );
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      {children}
+      {/*
+        Sonner Toaster — Wave 1b uses this for auth feedback (magic-link
+        sent, callback errors, profile saved). Theme="dark" matches our
+        candle-lit aesthetic; richColors gives green/red hints when we
+        call toast.success / toast.error.
+      */}
+      <Toaster
+        theme="dark"
+        position="top-center"
+        richColors
+        toastOptions={{
+          // Match the brand: small radius, gold-edge feel.
+          style: {
+            background: "#1A130A",
+            color: "#E8D7A6",
+            border: "1px solid rgba(233,185,73,0.32)",
+            borderRadius: "2px",
+          },
+        }}
+      />
+    </QueryClientProvider>
+  );
 }
