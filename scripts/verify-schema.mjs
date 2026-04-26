@@ -67,7 +67,14 @@ await q("5. Helper functions exist", `
     AND routine_name IN (
       'generate_invite_code', 'is_compagnie_member', 'is_compagnie_leader',
       'shares_compagnie_with', 'handle_new_user', 'handle_new_compagnie',
-      'enforce_compagnie_member_limit'
+      'enforce_compagnie_member_limit',
+      'pick_ration_for_scope', 'infer_theme', 'build_daily_rations'
     )
   ORDER BY routine_name;
+`);
+
+await q("6. pg_cron job registered (Wave 1b)", `
+  SELECT jobname, schedule, command
+  FROM cron.job
+  WHERE jobname = 'build-daily-rations';
 `);
