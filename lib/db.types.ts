@@ -288,6 +288,16 @@ export type Database = {
           theme: string
         }[]
       }
+      create_compagnie: {
+        // Wave-2 RLS bugfix RPC (migration 0010). SECURITY DEFINER, reads
+        // auth.uid() server-side, returns the new compagnies row.
+        Args: {
+          p_name: string
+          p_sigil: string
+          p_ration_hour: number
+        }
+        Returns: Database["public"]["Tables"]["compagnies"]["Row"]
+      }
       generate_invite_code: { Args: never; Returns: string }
       infer_theme: { Args: { p_quote_ids: string[] }; Returns: string }
       is_compagnie_leader: {

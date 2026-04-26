@@ -299,67 +299,66 @@ export async function createCompagnie(
   userId: string,
   input: { name: string; sigil: string; ration_hour: number }
 ): Promise<Compagnie> {
-  let lastError: unknown = null;
+  // ── Wave-2 bugfix (migration 0010) ────────────────────────────────
+  // The old approach `supabase.from('compagnies').insert(...)` failed
+  // at runtime with `42501: new row violates row-level security policy`
+  // even when auth.uid() correctly matched created_by — see the
+  // migration header for the full diagnosis. The fix is to call the
+  // SECURITY DEFINER RPC `public.create_compagnie(name, sigil, ration_hour)`
+  // which bypasses RLS for the INSERT but enforces every domain rule
+  // explicitly (auth gate, one-compagnie-per-user, invite-code retry,
+  // input ranges).
+  //
+  // The userId argument is intentionally ignored here — the RPC reads
+  // auth.uid() server-side, so a caller can't impersonate. We keep
+  // the argument in the signature to avoid a downstream call-site
+  // change ripple while we settle.
+  void userId;
 
-  for (let attempt = 0; attempt < INVITE_CODE_MAX_RETRIES; attempt++) {
-    // RPC the SQL function. Returns a plain TEXT value.
-    const { data: codeData, error: rpcErr } = await supabase.rpc(
-      "generate_invite_code"
-    );
-    if (rpcErr) {
-      // RPC errors are infra problems — bail immediately rather than
-      // silently retrying.
-      throw rpcErr;
-    }
-    const inviteCode = codeData as unknown as string;
+  const { data, error } = await supabase.rpc("create_compagnie", {
+    p_name: input.name,
+    p_sigil: input.sigil,
+    p_ration_hour: input.ration_hour,
+  });
 
-    const { data, error: insertErr } = await supabase
-      .from("compagnies")
-      .insert({
-        name: input.name,
-        sigil: input.sigil,
-        ration_hour: input.ration_hour,
-        invite_code: inviteCode,
-        created_by: userId,
-      })
-      .select(
-        "id, name, sigil, ration_hour, invite_code, created_at, created_by"
-      )
-      .single();
-
-    if (!insertErr && data) {
-      return {
-        id: data.id,
-        name: data.name,
-        sigil: data.sigil,
-        ration_hour: data.ration_hour,
-        invite_code: data.invite_code,
-        created_at: data.created_at,
-        created_by: data.created_by ?? null,
-      };
-    }
-
-    lastError = insertErr;
-
-    // Was it specifically the invite_code uniqueness collision?
-    const reason = mapDbErrorToFailure(insertErr);
-    if (reason === "code_collision_exhausted") {
-      // Try again with a fresh code. lastError remembered for the
-      // exhaustion case below.
-      continue;
-    }
-    // Any other error: bubble up unmodified.
-    throw insertErr;
+  if (!error && data) {
+    // RPC returns the compagnies row shape directly (single row).
+    const row = data as unknown as Database["public"]["Tables"]["compagnies"]["Row"];
+    return {
+      id: row.id,
+      name: row.name,
+      sigil: row.sigil,
+      ration_hour: row.ration_hour,
+      invite_code: row.invite_code,
+      created_at: row.created_at,
+      created_by: row.created_by ?? null,
+    };
   }
 
-  // If we got here, every attempt collided on invite_code. Vanishingly
-  // unlikely; surface it as a clear domain failure rather than a
-  // mystery 500.
-  throw new CompagnieError(
-    "code_collision_exhausted",
-    `Could not generate a unique invite code after ${INVITE_CODE_MAX_RETRIES} attempts. ` +
-      `Last error: ${(lastError as { message?: string })?.message ?? "unknown"}.`
-  );
+  // The RPC raises with codes that mapDbErrorToFailure already handles:
+  //   23505 → already_in_compagnie (one-compagnie-per-user collision)
+  //          OR code_collision_exhausted (after 5 invite-code retries
+  //          all hit the unique index — the RPC raises 40001 in that
+  //          specific case, so we map by SQLSTATE here).
+  const sqlstate = (error as { code?: string } | null)?.code;
+  if (sqlstate === "40001") {
+    throw new CompagnieError(
+      "code_collision_exhausted",
+      `Could not generate a unique invite code after 5 attempts. ` +
+        `Last error: ${(error as { message?: string }).message ?? "unknown"}.`
+    );
+  }
+  // SQLSTATE 28000 (not authenticated) shouldn't happen in practice —
+  // requireUser() upstream returns 401 before we ever reach this RPC.
+  // Falls through to the generic error if it does occur.
+
+  // Reuse the existing 23505 / 23514 mapping so the route's try/catch
+  // produces the same error envelope as before this fix.
+  const reason = mapDbErrorToFailure(error);
+  if (reason !== "internal") {
+    throw new CompagnieError(reason, (error as { message?: string }).message);
+  }
+  throw error;
 }
 
 // ─────────────────────────────────────────────────────────────────

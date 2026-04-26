@@ -5,7 +5,6 @@ import {
   CompagnieError,
   COMPAGNIE_MAX_MEMBERS,
   createCompagnie,
-  INVITE_CODE_MAX_RETRIES,
   joinByCode,
   leaveCompagnie,
   mapDbErrorToFailure,
@@ -180,17 +179,32 @@ describe("mapDbErrorToFailure", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────
-// createCompagnie — invite-code retry-on-collision
+// createCompagnie — single SECURITY DEFINER RPC (migration 0010)
 // ─────────────────────────────────────────────────────────────────
+//
+// Wave 2 originally did the INSERT directly with retry-on-collision
+// in TS. The bugfix in migration 0010 moves the INSERT (and the
+// invite-code retry) into a SECURITY DEFINER RPC so we bypass the
+// runtime RLS mismatch on the compagnies INSERT policy. From TS we
+// now make exactly one rpc('create_compagnie', ...) call and map
+// SQLSTATE codes to CompagnieError variants.
+//
+// What we test here:
+//   - happy path: RPC returns the compagnies row; we wrap it
+//   - SQLSTATE 40001 (the function's bespoke "all 5 retries collided")
+//     surfaces as CompagnieError(code_collision_exhausted)
+//   - SQLSTATE 23505 with invite_code message → mapped via existing
+//     mapDbErrorToFailure → still code_collision_exhausted
+//   - SQLSTATE 23505 without invite_code → already_in_compagnie
+//   - any other error code → bubbled raw
 
 describe("createCompagnie", () => {
   const baseInput = { name: "Les Mille", sigil: "⚜", ration_hour: 20 };
 
-  it("succeeds on first invite-code attempt", async () => {
+  it("returns the compagnies row from the RPC on success", async () => {
     const { client } = buildStub([
-      { label: "rpc-code", result: { data: "TWIST" } },
       {
-        label: "insert-compagnie",
+        label: "rpc-create-compagnie",
         result: {
           data: {
             id: "comp-1",
@@ -215,64 +229,15 @@ describe("createCompagnie", () => {
     expect(result.id).toBe("comp-1");
   });
 
-  it("retries on invite_code UNIQUE collision (23505) and succeeds", async () => {
+  it("maps SQLSTATE 40001 (collision exhausted) to CompagnieError", async () => {
     const { client } = buildStub([
-      { label: "rpc-code-1", result: { data: "TWIST" } },
       {
-        label: "insert-collision",
+        label: "rpc-collision-exhausted",
         result: {
-          error: {
-            code: "23505",
-            message: "unique constraint compagnies_invite_code_key",
-          },
-        },
-      },
-      { label: "rpc-code-2", result: { data: "FRESH" } },
-      {
-        label: "insert-success",
-        result: {
-          data: {
-            id: "comp-2",
-            name: baseInput.name,
-            sigil: baseInput.sigil,
-            ration_hour: 20,
-            invite_code: "FRESH",
-            created_at: "2026-04-26T00:00:00Z",
-            created_by: "user-1",
-          },
+          error: { code: "40001", message: "invite_code_collision_exhausted" },
         },
       },
     ]);
-
-    const result = await createCompagnie(
-      client as never,
-      "user-1",
-      baseInput
-    );
-
-    expect(result.invite_code).toBe("FRESH");
-  });
-
-  it("throws code_collision_exhausted when every retry collides", async () => {
-    // Build a stub with INVITE_CODE_MAX_RETRIES rpc+insert pairs,
-    // every insert returning the collision error. The stub is one-shot
-    // (queued steps drain on each call) so we run createCompagnie once
-    // and assert both the error type and message on the same caught
-    // error.
-    const steps: Step[] = [];
-    for (let i = 0; i < INVITE_CODE_MAX_RETRIES; i++) {
-      steps.push({ label: `rpc-${i}`, result: { data: "DUPED" } });
-      steps.push({
-        label: `insert-collision-${i}`,
-        result: {
-          error: {
-            code: "23505",
-            message: "unique constraint compagnies_invite_code_key",
-          },
-        },
-      });
-    }
-    const { client } = buildStub(steps);
 
     let caught: unknown = null;
     try {
@@ -285,16 +250,59 @@ describe("createCompagnie", () => {
     expect((caught as CompagnieError).reason).toBe(
       "code_collision_exhausted"
     );
-    expect((caught as CompagnieError).message).toMatch(
-      /Could not generate a unique invite code/
+  });
+
+  it("maps SQLSTATE 23505 with invite_code to code_collision_exhausted", async () => {
+    const { client } = buildStub([
+      {
+        label: "rpc-23505-invite-code",
+        result: {
+          error: {
+            code: "23505",
+            message: "duplicate key value violates unique constraint compagnies_invite_code_key",
+          },
+        },
+      },
+    ]);
+
+    let caught: unknown = null;
+    try {
+      await createCompagnie(client as never, "user-1", baseInput);
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(caught).toBeInstanceOf(CompagnieError);
+    expect((caught as CompagnieError).reason).toBe(
+      "code_collision_exhausted"
     );
   });
 
-  it("does NOT retry on non-collision errors", async () => {
+  it("maps SQLSTATE 23505 without invite_code to already_in_compagnie", async () => {
     const { client } = buildStub([
-      { label: "rpc-code", result: { data: "TWIST" } },
       {
-        label: "insert-other",
+        label: "rpc-23505-already",
+        result: {
+          error: { code: "23505", message: "already_in_compagnie" },
+        },
+      },
+    ]);
+
+    let caught: unknown = null;
+    try {
+      await createCompagnie(client as never, "user-1", baseInput);
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(caught).toBeInstanceOf(CompagnieError);
+    expect((caught as CompagnieError).reason).toBe("already_in_compagnie");
+  });
+
+  it("bubbles unknown error codes raw", async () => {
+    const { client } = buildStub([
+      {
+        label: "rpc-unknown",
         result: {
           error: { code: "42703", message: "column does not exist" },
         },
