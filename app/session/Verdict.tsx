@@ -21,7 +21,8 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { Sigil } from "@/components/Sigil";
 import { pickVoice, type VoiceLine } from "@/lib/seed/voice";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { playQuoteAudio, playVoiceLine } from "@/lib/audio/player";
 
 interface VerdictProps {
   ok: boolean;
@@ -29,10 +30,16 @@ interface VerdictProps {
   target: string;
   /** Optional: full quote + speaker. Shows the "lecture" panel on success. */
   lecture: { full: string; who: string } | null;
+  /**
+   * Quote ID being verdicted — used to look up the original-film clip
+   * in audio-urls. When the drawer opens we autoplay the quote audio
+   * (success only) so the user hears the line they just nailed.
+   */
+  quoteId?: string;
   onNext: () => void;
 }
 
-export function Verdict({ ok, target, lecture, onNext }: VerdictProps) {
+export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) {
   // Pick a reaction line. We memo by `ok` so re-renders don't shuffle
   // the line mid-display; the user sees one consistent reaction per
   // verdict.
@@ -43,6 +50,32 @@ export function Verdict({ ok, target, lecture, onNext }: VerdictProps) {
         : pickVoice("fail_soft"),
     [ok]
   );
+
+  // ── Play audio when the drawer opens ──
+  // Two clips compete for attention here:
+  //   1. The original-film quote clip (only on success — celebrating
+  //      the correct answer with the actual line).
+  //   2. The voice-bank reaction (Jacquouille/Godefroy, both branches).
+  //
+  // Strategy: prefer the quote clip on success (it's the centerpiece
+  // of the screen — see the "◆ La parole, en entier" panel). The
+  // reaction line still has its text caption rendered below, with its
+  // own play button if audio is available. On miss there's no quote
+  // clip to play (the user got it wrong, no rewarded reveal), so we
+  // play the reaction directly to underline the correction.
+  //
+  // Both calls go through the player module which:
+  //   - looks up the URL (no-op if missing — common case for now)
+  //   - respects voice_pref='mute'
+  //   - shares one Audio element so they can't overlap
+  useEffect(() => {
+    if (ok && quoteId) {
+      playQuoteAudio(quoteId);
+    } else if (!ok) {
+      playVoiceLine(reaction);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Highlight ALL-CAPS multi-letter words within the lecture text — these
   // are the cloze answers, the words the user just slotted in.

@@ -16,6 +16,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { playQuoteAudio } from "@/lib/audio/player";
+import { getQuoteAudioUrl } from "@/lib/seed/audio-urls";
 
 interface ExFragmentProps {
   quoteId: string;
@@ -74,6 +76,30 @@ export function ExFragment({ quoteId, onAnswer }: ExFragmentProps) {
         <div className="mt-1 text-xs italic text-gr-vellum-dim">
           « vieux français »
         </div>
+        {/*
+          "Écouter la voix" button — Wave 4c.
+          Only renders when there's actually audio for this quote in
+          lib/seed/audio-urls.ts. This is the prototype's "play the
+          fragment" beat: tap to hear the line spoken in the original
+          voice as a hint. We deliberately don't autoplay here — the
+          fragment exercise expects the user to recognize the line from
+          text alone first, with audio as an opt-in clue.
+        */}
+        {getQuoteAudioUrl(quoteId) && (
+          <button
+            type="button"
+            onClick={() => playQuoteAudio(quoteId)}
+            aria-label="Écouter le fragment dans la voix originale"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-sharp px-3 py-1.5 text-[11px] uppercase tracking-rune"
+            style={{
+              border: "1px solid rgba(233,185,73,0.35)",
+              background: "rgba(0,0,0,0.4)",
+              color: "#FFD66B",
+            }}
+          >
+            <span aria-hidden>▶</span> Écouter la voix
+          </button>
+        )}
       </div>
 
       {/* The 4 candidate quotes */}
