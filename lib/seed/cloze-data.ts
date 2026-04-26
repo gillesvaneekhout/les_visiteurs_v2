@@ -136,8 +136,11 @@ export const clozeData: Record<string, ClozeFixture> = {
     template: "Je suis ton {0}.",
     blanks: [
       {
+        // Distractor audit (Wave 5): swapped `compère` (casse le ton
+        // solennel — un compère est un complice, pas un ancêtre) for
+        // `mentor` (figure tutélaire, plus proche du registre noble).
         answer: "aïeul",
-        options: ["aïeul", "ancêtre", "parent", "compère"],
+        options: ["aïeul", "ancêtre", "parent", "mentor"],
       },
     ],
     full: "JE SUIS TON AÏEUL.",
@@ -372,8 +375,12 @@ export const clozeData: Record<string, ClozeFixture> = {
     template: "Je ne suis pas une mule, mille {0} !",
     blanks: [
       {
+        // Distractor audit (Wave 5): swapped `marmottes` et `sabots`
+        // (faibles, cassent le « mille X »-juron pattern) pour
+        // `gargouilles` et `corbeilles` — objets médiévaux fantaisistes
+        // qui prolongent le registre quenouille/tonnerre.
         answer: "quenouilles",
-        options: ["quenouilles", "marmottes", "tonnerres", "sabots"],
+        options: ["quenouilles", "gargouilles", "tonnerres", "corbeilles"],
       },
     ],
     full: "JE NE SUIS PAS UNE MULE, MILLE QUENOUILLES !",
@@ -479,8 +486,12 @@ export const clozeData: Record<string, ClozeFixture> = {
     template: "C'est un félon qui {0} la merdasse !",
     blanks: [
       {
+        // Distractor audit (Wave 5): old set was conjugations of `puer/
+        // pouvoir` — un fan élimine grammaticalement en 200 ms. Replaced
+        // with semantically-related crude verbs: `pète/chiale/bave`
+        // (each a different image of bodily disgust, all fit the slot).
         answer: "puir",
-        options: ["puir", "puit", "puisse", "puera"],
+        options: ["puir", "pète", "chiale", "bave"],
       },
     ],
     full: "C'EST UN FÉLON QUI PUIR LA MERDASSE !",
@@ -737,8 +748,10 @@ export const clozeData: Record<string, ClozeFixture> = {
   // "Il n'y a point Jour/Nuit, c'est nul !"
   // Wave 5 audit: blank swapped from `nul` (plain emotion) to
   // `Jour/Nuit` — locks the cloze to the iconic interrupteur gag.
-  // Distractors are other "things to flip on/off" ideas Jacquouille
-  // might have used; only Jour/Nuit ties to the actual scene.
+  // Distractor audit follow-up: `Magie`/`Lumière`/`Sortilège` ne
+  // partagent pas la structure « X/Y » de la réponse — un fan élimine
+  // visuellement les non-paires en 100 ms. Replaced with parallel
+  // slash-pairs that all fit the « interrupteur magique » concept.
   "v3-q08": {
     quoteId: "v3-q08",
     intro: "Sans électricité, dépit total",
@@ -747,7 +760,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "Jour/Nuit",
-        options: ["Jour/Nuit", "Magie", "Lumière", "Sortilège"],
+        options: ["Jour/Nuit", "Soleil/Lune", "Allume/Éteint", "On/Off"],
       },
     ],
     full: "IL N'Y A POINT JOUR/NUIT, C'EST NUL !",
@@ -878,7 +891,11 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "Polaroïd",
-        options: ["Polaroïd", "Pilroïd", "Polabro", "Polaback"],
+        // Audit: drop the fake-brand inventions (Pilroïd / Polabro / Polaback)
+        // and use real period cameras instead — Béatrice's gag is that she
+        // tosses a brand name, not a made-up word, so credible competitors
+        // make the slot a real recall test.
+        options: ["Polaroïd", "Kodak", "Instamatic", "Photomaton"],
       },
     ],
     full: "EST-CE QUE VOUS AURIEZ UN POLA ? UN POLAROÏD JACQUES !",
@@ -971,7 +988,12 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "infamie",
-        options: ["infamie", "vilenie", "tristesse", "traîtrise"],
+        // Audit: `tristesse` is too modern / plain for the medieval-rant
+        // register Godefroy uses here. Swap for `forfaiture` — same legalistic
+        // archaic tone as `infamie` / `vilenie` / `traîtrise`, so all four
+        // options sit in the same register and the player has to actually
+        // remember the line.
+        options: ["infamie", "vilenie", "forfaiture", "traîtrise"],
       },
     ],
     full:
@@ -1232,7 +1254,11 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "Fieffé",
-        options: ["Fieffé", "Franc", "Vil", "Parfait"],
+        // Audit: `Franc` / `Parfait` are too modern as intensifiers — they
+        // read like "complete liar" rather than the archaic "scoundrel-of-
+        // a-liar" register Godefroy is going for. Swap for `Sacré` / `Insigne`
+        // so all four options are period-accurate hyperbolic adjectives.
+        options: ["Fieffé", "Sacré", "Vil", "Insigne"],
       },
     ],
     full:
@@ -1648,7 +1674,12 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "citoyen",
-        options: ["citoyen", "compère", "camarade", "frère"],
+        // Audit: `compère` is medieval-buddy register, wrong era for
+        // revolutionary slang (the joke is that Jacquouille is *finally*
+        // updating his vocabulary to 1793). Swap for `sans-culotte` —
+        // archetypal revolutionary self-designation, same era as the rest
+        // of the option set.
+        options: ["citoyen", "sans-culotte", "camarade", "frère"],
       },
     ],
     full: "CITOYEN JACQUOUILLE, CITOYEN !",
@@ -1681,7 +1712,12 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "s'ensuive",
-        options: ["s'ensuive", "s'ensuit", "s'ensuivra", "s'ensuivit"],
+        // Audit: same verb in 4 tenses is a conjugation drill, not a recall
+        // test — players just pick the subjunctive by elimination. Swap for
+        // semantically different verbs in matching subjunctive register, so
+        // the competing options each propose a credible curse-formula
+        // completion ("Que mort m'attende / me prenne / me cueille").
+        options: ["s'ensuive", "m'attende", "me prenne", "me cueille"],
       },
     ],
     full: "QUE MORT S'ENSUIVE !",
