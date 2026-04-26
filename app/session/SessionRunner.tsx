@@ -97,6 +97,12 @@ export function SessionRunner() {
 
   // ── Render the active exercise based on step index ──
   const currentQuoteId = quoteIds[step];
+  // Look up the source quote text for the current step. Used as the
+  // verdict drawer's "◆ La parole exacte" target when the user misses
+  // a non-cloze exercise (Fragment / HalfPlusWho / Type). Cloze passes
+  // its own `lecture.full` instead, which has the answer interpolated.
+  const currentTarget =
+    quotes.find((q) => q.id === currentQuoteId)?.text ?? "";
 
   let body: React.ReactNode;
   if (step === 0) {
@@ -104,14 +110,14 @@ export function SessionRunner() {
     body = (
       <ExFragment
         quoteId={currentQuoteId}
-        onAnswer={(ok) => answer(currentQuoteId, ok)}
+        onAnswer={(ok) => answer(currentQuoteId, ok, currentTarget)}
       />
     );
   } else if (step === 1) {
     body = (
       <ExHalfPlusWho
         quoteId={currentQuoteId}
-        onAnswer={(ok) => answer(currentQuoteId, ok)}
+        onAnswer={(ok) => answer(currentQuoteId, ok, currentTarget)}
       />
     );
   } else if (step >= 2 && step <= 4) {
@@ -121,7 +127,9 @@ export function SessionRunner() {
       body = (
         <ExCloze
           quoteId={currentQuoteId}
-          onAnswer={(ok, lecture) => answer(currentQuoteId, ok, lecture)}
+          onAnswer={(ok, lecture) =>
+            answer(currentQuoteId, ok, currentTarget, lecture)
+          }
         />
       );
     } else {
@@ -133,7 +141,7 @@ export function SessionRunner() {
         <FallbackType
           quoteId={currentQuoteId}
           quoteText={q?.text ?? ""}
-          onAnswer={(ok) => answer(currentQuoteId, ok)}
+          onAnswer={(ok) => answer(currentQuoteId, ok, currentTarget)}
         />
       );
     }
@@ -142,7 +150,7 @@ export function SessionRunner() {
     body = (
       <ExType
         quoteId={currentQuoteId}
-        onAnswer={(ok) => answer(currentQuoteId, ok)}
+        onAnswer={(ok) => answer(currentQuoteId, ok, currentTarget)}
       />
     );
   }

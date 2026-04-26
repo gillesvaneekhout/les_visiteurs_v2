@@ -51,9 +51,20 @@ interface SessionState {
   /**
    * Record an answer for the current step and show the verdict drawer.
    * - ok: did the user get it right?
-   * - lecture: optional payload (the cloze "full" sentence to show)
+   * - target: the exact target line to show in the verdict drawer's
+   *   "◆ La parole exacte" panel on miss. Required for non-cloze
+   *   exercises (Fragment / HalfPlusWho / Type) — without it, the
+   *   user sees no correct answer when they miss. Cloze passes its
+   *   `lecture.full` here too, so the verdict drawer always has copy.
+   * - lecture: optional cloze-only payload (the "full" sentence with
+   *   the answer already filled in, plus the speaker name).
    */
-  answer: (quoteId: string, ok: boolean, lecture?: VerdictLecture) => void;
+  answer: (
+    quoteId: string,
+    ok: boolean,
+    target: string,
+    lecture?: VerdictLecture
+  ) => void;
   /** Dismiss the verdict drawer and advance to the next step. */
   next: () => void;
   /** Reset everything (e.g. on session abandon). */
@@ -101,18 +112,20 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       total: quoteIds.length,
       startedAt: Date.now(),
     }),
-  answer: (quoteId, ok, lecture) => {
+  answer: (quoteId, ok, target, lecture) => {
     const state = get();
-    // Look up the target line for the verdict drawer. The verdict drawer
-    // gets the literal target string from the exercise itself (see
-    // app/session/page.tsx where it's passed in). Here we just record
-    // the per-quote outcome.
+    // The verdict drawer's "◆ La parole exacte" panel renders the target
+    // string when the user misses. Cloze-style exercises tend to pass
+    // `lecture.full` (which has the answer interpolated in) — we prefer
+    // that when present so the user sees the completed sentence rather
+    // than the generic source text. Otherwise fall back to the explicit
+    // target the exercise passed in.
     set({
       results: [...state.results, { quote_id: quoteId, correct: ok }],
       hearts: ok ? state.hearts : Math.max(0, state.hearts - 1),
       verdict: {
         ok,
-        target: lecture?.full ?? "",
+        target: lecture?.full ?? target,
         lecture: lecture ?? null,
       },
     });
