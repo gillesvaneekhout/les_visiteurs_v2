@@ -1,23 +1,26 @@
 /**
- * / — Solo home (Wave 1b).
+ * / — home (Solo or Compagnie variant).
  *
- * Server component does:
- *   1. Auth gate — no session → /login
- *   2. Onboarding gate — has_onboarded === false → /onboarding
- *   3. Render the SoloHome client component
+ * Wave 1b shipped SoloHome. Wave 2b adds the compagnie variant. The
+ * server component still does the auth gate; the actual
+ * solo-vs-compagnie decision happens client-side in HomeRouter so
+ * TanStack Query's cache survives across the choice (and so realtime
+ * compagnie events can flip the screen instantly).
  *
- * For Wave 1b the onboarding gate uses the stub useProfile() in the
- * client. Wave 1c will check profile.has_onboarded server-side too,
- * since the backend will be live by then.
+ * Onboarding gate runs client-side inside SoloHome / CompagnieHome
+ * (against useProfile). Wave 3 will hoist it server-side once the SSR
+ * shape is stable.
  *
- * Per design_handoff_grimoire/prototype/screen-solo.jsx: hero card with
- * today's ration, then a dotted-empty-seats "La Compagnie" block, then a
- * 3-bullet "what you unlock by joining" section.
+ * Why the branch lives here instead of in the existing SoloHome:
+ *   We didn't want to rename SoloHome or thread compagnie state through
+ *   it. Cleaner to keep the empty-seats SoloHome screen exactly as
+ *   shipped and add a sibling CompagnieHome, with a tiny router on top.
  */
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { SoloHome } from "./SoloHome";
+
+import { HomeRouter } from "./HomeRouter";
 
 export default async function HomePage() {
   // ── Auth gate ──
@@ -30,8 +33,5 @@ export default async function HomePage() {
     redirect("/login");
   }
 
-  // Onboarding gate is enforced client-side in Wave 1b (against the
-  // useProfile stub). Wave 1c will read from the real backend here so
-  // unauthenticated/un-onboarded users never see the home flash.
-  return <SoloHome />;
+  return <HomeRouter />;
 }

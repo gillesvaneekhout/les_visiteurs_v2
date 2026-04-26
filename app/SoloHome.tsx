@@ -225,31 +225,17 @@ export function SoloHome() {
           </div>
 
           <div className="mt-4 flex gap-2">
-            <Button
-              type="button"
-              variant="gold"
-              fullWidth
-              onClick={() =>
-                // Wave 2 ships the real compagnie create flow.
-                toast(
-                  "Sceller une compagnie — disponible en Wave 2, mon bon seigneur."
-                )
-              }
-            >
-              ⚜ SCELLER
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              fullWidth
-              onClick={() =>
-                toast(
-                  "Rejoindre par code — disponible en Wave 2, ribaud."
-                )
-              }
-            >
-              ⚔ REJOINDRE
-            </Button>
+            {/* Wave 2b: these route to the real flows now. */}
+            <Link href="/compagnie/new" className="block flex-1">
+              <Button type="button" variant="gold" fullWidth>
+                ⚜ SCELLER
+              </Button>
+            </Link>
+            <Link href="/compagnie/join" className="block flex-1">
+              <Button type="button" variant="ghost" fullWidth>
+                ⚔ REJOINDRE
+              </Button>
+            </Link>
           </div>
         </div>
 

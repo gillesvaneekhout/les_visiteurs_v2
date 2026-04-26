@@ -31,6 +31,10 @@ import {
   useProfile,
   useUpdateProfile,
 } from "@/lib/hooks/useProfile";
+import {
+  useCompagnie,
+  useLeaveCompagnie,
+} from "@/lib/hooks/useCompagnie";
 import type { Profile } from "@/lib/api/types";
 
 interface SettingsFormProps {
@@ -46,6 +50,12 @@ export function SettingsForm({ userEmail }: SettingsFormProps) {
   const router = useRouter();
   const { data: profile, isLoading } = useProfile();
   const updateProfile = useUpdateProfile();
+  // Wave 2b: real compagnie state. The "Lever le camp" button is now
+  // live and uses useLeaveCompagnie when the user has one.
+  const { data: compagnieData } = useCompagnie();
+  const leaveCompagnie = useLeaveCompagnie();
+  const compagnie = compagnieData?.compagnie ?? null;
+  const memberCount = compagnieData?.members.length ?? 0;
 
   // ── Form setup ──
   // We use react-hook-form for `watch` + `setValue` only; each select/toggle
@@ -191,18 +201,43 @@ export function SettingsForm({ userEmail }: SettingsFormProps) {
               </select>
             </Row>
 
-            {/* ── Leave compagnie (Wave 2 placeholder) ── */}
+            {/* ── Leave compagnie ── */}
             <Row
               label="La compagnie"
-              sub="Tu n'es dans aucune compagnie"
+              sub={
+                compagnie
+                  ? `${compagnie.name} · ${memberCount} ${memberCount === 1 ? "chevalier" : "chevaliers"}`
+                  : "Tu n'es dans aucune compagnie"
+              }
             >
               <button
                 type="button"
-                disabled
-                className="rounded-sharp border border-gr-blood-bright/40 bg-transparent px-2.5 py-1 font-display text-[11px] font-bold uppercase tracking-rune text-gr-blood-bright/60"
-                title="Disponible en Wave 2"
+                disabled={!compagnie || leaveCompagnie.isPending}
+                onClick={async () => {
+                  if (!compagnie) return;
+                  // Confirm before doing it — leaving is destructive.
+                  // Window.confirm is fine here; we don't have a modal
+                  // primitive yet and the brand voice handles bluntness.
+                  const ok = window.confirm(
+                    `Lever le camp de ${compagnie.name} ? Tes phrases scellées restent, mais tu sors du tableau d'honneur.`
+                  );
+                  if (!ok) return;
+                  try {
+                    await leaveCompagnie.mutateAsync();
+                    toast("Camp levé. À bientôt au feu.");
+                  } catch (e) {
+                    toast.error(
+                      e instanceof Error
+                        ? e.message
+                        : "Impossible de lever le camp."
+                    );
+                  }
+                }}
+                className="rounded-sharp border border-gr-blood-bright/40 bg-transparent px-2.5 py-1 font-display text-[11px] font-bold uppercase tracking-rune text-gr-blood-bright disabled:text-gr-blood-bright/40"
               >
-                Lever le camp
+                {leaveCompagnie.isPending
+                  ? "…on lève"
+                  : "Lever le camp"}
               </button>
             </Row>
 
