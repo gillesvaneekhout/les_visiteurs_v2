@@ -39,3 +39,7 @@ next-env.d.ts
 .claude
 .xavier/
 .env.xavier
+
+# Supabase CLI local state (we apply migrations via Dashboard in legacy mode)
+/supabase/.temp/
+/supabase/.branches/

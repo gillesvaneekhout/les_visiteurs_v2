@@ -1,0 +1,35 @@
+-- =====================================================================
+-- Migration 0099: Daily-ration cron — PLACEHOLDER (Wave 1b)
+-- =====================================================================
+--
+-- DO NOT APPLY THIS FILE YET. It is intentionally empty.
+--
+-- The daily ration generation logic — which picks 5-6 quotes per
+-- compagnie/user balancing review (60%) vs new (40%), respecting
+-- difficulty and speaker spread, themed when possible — is business
+-- logic, not schema. It will be filled in by @backend-engineer during
+-- sub-wave 1b after the schema lands.
+--
+-- Expected Wave 1b deliverables in this slot:
+--   1. A pg_cron schedule that fires at the user's configured ration_hour
+--      (or via Supabase Scheduled Edge Functions if pg_cron is awkward).
+--   2. A SECURITY DEFINER function generate_daily_ration(p_compagnie_id UUID)
+--      that:
+--        - reads compagnie members' mastery state
+--        - applies the 60% review / 40% new split
+--        - guarantees ≥1 difficulty-1 quote
+--        - spreads speakers
+--        - returns the chosen quote_ids[] and an inferred theme
+--   3. A second function generate_solo_ration(p_user_id UUID) for users
+--      not in a compagnie.
+--   4. The job that loops compagnies + solo users and inserts into
+--      public.rations using the service_role connection (which bypasses
+--      RLS — no INSERT policy needed for end-users on rations).
+--
+-- We split this off because:
+--   - The schema needs to land first so the FE can wire stub data.
+--   - The ration algorithm has product nuance (themes, fairness across
+--     compagnie members with different mastery levels) that deserves
+--     its own review pass.
+--
+-- KEEP THIS FILE EMPTY UNTIL WAVE 1B.
