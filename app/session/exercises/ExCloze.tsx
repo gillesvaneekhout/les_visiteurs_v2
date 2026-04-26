@@ -1,13 +1,15 @@
 /**
  * ExCloze — fill-in-the-blank with hand-curated distractors.
  *
- * Per Wave 1b spec, this reads from `lib/seed/cloze-fixtures.ts`. Wave
- * 1c will read straight from `quote.cloze[]` once the corpus generator
- * has run.
+ * Wave 1c-1 shipped the full corpus to `lib/seed/cloze-data.ts` (41
+ * entries — every quote in `lib/seed/quotes.ts` now has a cloze
+ * fixture). Wave 1c-2 swapped this import from `cloze-fixtures.ts`
+ * (the Wave 1b 3-quote stub) to the full corpus.
  *
- * Multi-blank support is built in (templates can have {0}, {1}…) — but
- * Wave 1b's three fixtures all have a single blank each. The pager that
- * lets the user switch between blanks only renders if there's >1.
+ * Multi-blank support is built in (templates can have {0}, {1}…) — most
+ * entries are single-blank but a handful (longer quotes with two
+ * "punch" words) use two blanks. The pager that lets the user switch
+ * between blanks only renders if there's >1.
  */
 
 "use client";
@@ -16,13 +18,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Sigil } from "@/components/Sigil";
 import {
-  clozeFixtures,
+  clozeData,
   type ClozeFixture,
-} from "@/lib/seed/cloze-fixtures";
+} from "@/lib/seed/cloze-data";
 import type { VerdictLecture } from "@/lib/stores/session-store";
 
 interface ExClozeProps {
-  /** Which fixture to render. Must exist in clozeFixtures. */
+  /** Which fixture to render. Must exist in clozeData. */
   quoteId: string;
   /**
    * Called with whether the user got it right + the "lecture" payload
@@ -33,9 +35,10 @@ interface ExClozeProps {
 
 export function ExCloze({ quoteId, onAnswer }: ExClozeProps) {
   // Look up the fixture. If it's missing, we render a friendly fallback —
-  // this should never happen in normal flow but the type system can't
-  // prove that the parent only ever passes IDs in clozeFixtures.
-  const fixture = clozeFixtures[quoteId] as ClozeFixture | undefined;
+  // this should never happen in normal flow (Wave 1c-1 covered every
+  // quote in the corpus) but the type system can't prove the parent
+  // only passes valid IDs.
+  const fixture = clozeData[quoteId] as ClozeFixture | undefined;
 
   // ── Hooks ALWAYS run (rules-of-hooks) ──
   // We call useState before any early return, even when fixture is undefined.

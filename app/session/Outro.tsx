@@ -19,6 +19,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import { useRationToday } from "@/lib/hooks/useRationToday";
 import { useSessionSubmit } from "@/lib/hooks/useSessionSubmit";
 import { useSessionStore } from "@/lib/stores/session-store";
 
@@ -30,6 +31,12 @@ interface OutroProps {
 export function Outro({ outcome }: OutroProps) {
   const router = useRouter();
   const submit = useSessionSubmit();
+  // Read the same ration query SessionRunner used to start the session.
+  // TanStack Query's cache means this is a hit, not a fresh network
+  // call — the data was fetched (and cached) when the runner mounted.
+  // Wave 1c-2a: Wave 1b hardcoded ration_id=1; the real backend rejects
+  // anything that isn't a real row, so we plumb the actual ID here.
+  const { data: ration } = useRationToday();
 
   // Pull the session state we need to summarize + submit.
   const total = useSessionStore((s) => s.total);
@@ -43,9 +50,14 @@ export function Outro({ outcome }: OutroProps) {
   // ── Submit on mount, ONCE per outro instance ──
   // Strict-mode-safe via the empty-deps + a ref-style guard inside the
   // mutation hook (TanStack queues are idempotent on the same key).
+  // We also guard on `ration` being defined — in the rare case the
+  // outro renders before the cache has the ration (e.g. the user blew
+  // through the session in <50ms), we'd post nothing and the server
+  // would 400. Better to skip than to lie about ration_id.
   useEffect(() => {
+    if (!ration) return;
     submit.mutate({
-      ration_id: 1, // Wave 1c: read from useRationToday
+      ration_id: ration.ration_id,
       correct_count: correct,
       total_count: total,
       hearts_left: hearts,
@@ -53,7 +65,7 @@ export function Outro({ outcome }: OutroProps) {
       per_quote: results,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ration?.ration_id]);
 
   const isPass = outcome === "tenue";
 

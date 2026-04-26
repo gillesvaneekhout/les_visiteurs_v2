@@ -1,88 +1,75 @@
 /**
  * useProfile / useUpdateProfile — read + patch the current user's profile.
  *
- * Wave 1b: STUB. The /onboarding and /settings screens both write
- * profile fields (voice_pref, ration_hour, has_onboarded). The backend
- * is being built in parallel; for now these calls return shaped fixtures.
- *
- * Wave 1c will swap to real fetch('/api/profile') for both verbs.
+ * Wave 1c-2a: now wired to the real `GET/PATCH /api/profile`. Both /onboarding
+ * and /settings consume these hooks; their external API is unchanged.
  *
  * Why two hooks in one file?
- *   They share the same cache key ('profile' singleton for the current
- *   user). Mutating refreshes the read. Keeping both here means no
- *   stale-cache foot-guns.
+ *   They share the same cache key (`profile/me` for the signed-in user).
+ *   Mutating seeds the cache with the response so the read is immediately
+ *   fresh — keeping both colocated avoids drift on that key.
+ *
+ * Error / auth semantics:
+ *   - 401 → redirect to /login (apiFetch handles this)
+ *   - 5xx → toast.error in apiFetch; the caller's mutateAsync rejects
+ *           with an ApiCallError carrying a French message
+ *   - 4xx (e.g. validation) → no toast here; OnboardingFlow / SettingsForm
+ *           call mutateAsync inside try/catch and surface their own copy
  */
 
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { apiFetch } from "@/lib/api/client";
 import type {
   GetProfileResponse,
   PatchProfileRequest,
   PatchProfileResponse,
-  Profile,
 } from "@/lib/api/types";
 
 const PROFILE_KEY = ["profile", "me"] as const;
 
-/** Sensible default profile for a freshly-created user. */
-const DEFAULT_PROFILE: Profile = {
-  id: "stub-user-1",
-  display_name: "Mon bon seigneur",
-  devise: null,
-  favorite_character: null,
-  voice_pref: "jacquouille",
-  notifs_on: true,
-  ration_hour: 20,
-  has_onboarded: false,
-};
-
 /**
- * GET /api/profile — Wave 1b stub returning a default profile.
- * Wave 1c will swap to real fetch.
+ * GET /api/profile — read the signed-in user's profile.
+ *
+ * Server auto-creates the row on signup (handle_new_user trigger). If
+ * the row is missing, the route falls back to schema defaults so this
+ * hook always resolves with a usable Profile shape.
  */
 export function useProfile() {
   return useQuery<GetProfileResponse>({
     queryKey: PROFILE_KEY,
-    queryFn: async () => {
-      // Wave 1b: stub. Wave 1c will swap to real fetch('/api/profile').
-      await new Promise((r) => setTimeout(r, 30));
-      // Read from in-memory module state if a previous PATCH ran in
-      // this session (the mutation below mutates the same module-level
-      // object so the stub feels alive across navigations).
-      return { ...stubMutableProfile };
-    },
+    queryFn: () => apiFetch<GetProfileResponse>("/api/profile"),
+    // 1 minute staleness — onboarding and settings both write through
+    // the mutation below, which seeds the cache, so we very rarely
+    // need to refetch within a single user session.
     staleTime: 60_000,
   });
 }
 
 /**
- * PATCH /api/profile — Wave 1b stub that updates an in-memory profile.
- * Wave 1c will swap to real PATCH.
+ * PATCH /api/profile — partial update.
+ *
+ * Whitelisted fields per the API contract: display_name, devise,
+ * favorite_character, voice_pref, notifs_on, ration_hour, has_onboarded.
+ * The server responds with the full updated profile, which we seed back
+ * into the cache so any mounted consumer (OnboardingFlow, SettingsForm)
+ * sees the new value immediately.
  */
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
 
   return useMutation<PatchProfileResponse, Error, PatchProfileRequest>({
-    mutationFn: async (patch) => {
-      // Wave 1b: stub. Wave 1c will swap to real PATCH /api/profile.
-      await new Promise((r) => setTimeout(r, 50));
-      // Mutate the module-level profile so subsequent useProfile reads
-      // see the change. Real backend will persist for real.
-      stubMutableProfile = { ...stubMutableProfile, ...patch };
-      return { ...stubMutableProfile };
-    },
+    mutationFn: (patch) =>
+      apiFetch<PatchProfileResponse>("/api/profile", {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      }),
     onSuccess: (updated) => {
-      // Optimistically seed the cache with the new profile so any
-      // component already mounted (settings, onboarding) sees it.
+      // Server response IS the new profile — seed the cache so the
+      // useProfile reader fires once instead of refetching.
       queryClient.setQueryData(PROFILE_KEY, updated);
     },
   });
 }
-
-// ── Module-private stub state (Wave 1b only) ─────────────────────────
-//
-// Mutable so the PATCH stub can persist a value across hook calls in
-// the same session. Reset on every page reload — fine for a stub. Wave
-// 1c removes this entire block in favor of real server state.
-let stubMutableProfile: Profile = { ...DEFAULT_PROFILE };

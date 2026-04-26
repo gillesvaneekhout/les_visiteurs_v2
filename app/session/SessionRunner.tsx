@@ -7,17 +7,17 @@
  *   - Verdict drawer slides up between exercises
  *   - Outro renders after step 6 OR when hearts hit 0
  *
- * Slot mapping (per Wave 1b):
+ * Slot mapping:
  *   step 0 → ExFragment       (uses quote_ids[0])
  *   step 1 → ExHalfPlusWho    (uses quote_ids[1])
- *   step 2 → ExCloze fixture #1 (quote_ids[2] — should be in clozeFixtures)
- *   step 3 → ExCloze fixture #2 (quote_ids[3] — should be in clozeFixtures)
- *   step 4 → ExCloze fixture #3 (quote_ids[4] — should be in clozeFixtures)
- *   step 5 → ExType            (uses quote_ids[5])
+ *   step 2 → ExCloze          (quote_ids[2])
+ *   step 3 → ExCloze          (quote_ids[3])
+ *   step 4 → ExCloze          (quote_ids[4])
+ *   step 5 → ExType           (uses quote_ids[5])
  *
- * If a step's quote ID is missing from clozeFixtures (Wave 1b only has
- * 3), it falls back to a Type exercise with a friendly missing-data
- * notice. Wave 1c removes this fallback once the corpus has cloze data.
+ * Wave 1c-2a: full cloze corpus is live (`lib/seed/cloze-data.ts` covers
+ * all 41 quotes), so the Wave 1b FallbackType branch was removed —
+ * every cloze slot now resolves to an ExCloze render unambiguously.
  */
 
 "use client";
@@ -27,7 +27,6 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { HUD } from "@/components/HUD";
 import { useRationToday } from "@/lib/hooks/useRationToday";
-import { clozeFixtures } from "@/lib/seed/cloze-fixtures";
 import { quotes } from "@/lib/seed/quotes";
 import {
   selectIsDone,
@@ -121,30 +120,19 @@ export function SessionRunner() {
       />
     );
   } else if (step >= 2 && step <= 4) {
-    // Cloze slots — must have a fixture for this quote ID. Wave 1b only
-    // has 3 hand-written fixtures (v3-q01, v2-q22, v1-q03).
-    if (clozeFixtures[currentQuoteId]) {
-      body = (
-        <ExCloze
-          quoteId={currentQuoteId}
-          onAnswer={(ok, lecture) =>
-            answer(currentQuoteId, ok, currentTarget, lecture)
-          }
-        />
-      );
-    } else {
-      // Fallback when the slot's quote isn't in clozeFixtures: Type
-      // exercise with the actual quote text. Wave 1c removes this
-      // branch — every quote will have cloze data by then.
-      const q = quotes.find((x) => x.id === currentQuoteId);
-      body = (
-        <FallbackType
-          quoteId={currentQuoteId}
-          quoteText={q?.text ?? ""}
-          onAnswer={(ok) => answer(currentQuoteId, ok, currentTarget)}
-        />
-      );
-    }
+    // Cloze slots — every quote in the corpus has a cloze entry now
+    // (Wave 1c-1 shipped the full 41-entry `lib/seed/cloze-data.ts`),
+    // so we render ExCloze unconditionally. ExCloze itself still
+    // shows a friendly "indisponible" sliver if a quote ID is somehow
+    // missing — defensive belt-and-braces, never triggered in practice.
+    body = (
+      <ExCloze
+        quoteId={currentQuoteId}
+        onAnswer={(ok, lecture) =>
+          answer(currentQuoteId, ok, currentTarget, lecture)
+        }
+      />
+    );
   } else {
     // step === 5 → Type
     body = (
@@ -185,47 +173,5 @@ export function SessionRunner() {
         )}
       </AnimatePresence>
     </main>
-  );
-}
-
-/**
- * Wave 1b fallback — when a cloze slot's quote isn't in clozeFixtures,
- * we fall back to a free-typing Type exercise so the session still has
- * 6 steps and isn't broken.
- *
- * Wave 1c removes this entirely once the corpus generator has run.
- */
-function FallbackType({
-  quoteId,
-  quoteText,
-  onAnswer,
-}: {
-  quoteId: string;
-  quoteText: string;
-  onAnswer: (ok: boolean) => void;
-}) {
-  // Re-use ExType's normalize logic via a tiny inline component. We
-  // can't import ExType's `normalize` because it's local; rewriting it
-  // here is fine and arguably clearer.
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-      <div className="font-display text-[10px] uppercase tracking-rune text-gr-vellum-dim">
-        ◆ Cloze indisponible — fallback Wave 1b
-      </div>
-      <div className="t-quote my-4 text-lg leading-snug text-gr-gold-bright">
-        « {quoteText} »
-      </div>
-      <div className="text-xs italic text-gr-vellum-dim">
-        Cette phrase n&apos;a pas encore de trous (corpus en chantier en
-        Wave 1c). Tape « ok » pour valider et continuer.
-      </div>
-      <button
-        type="button"
-        className="btn-gold mt-6 w-full"
-        onClick={() => onAnswer(true)}
-      >
-        OK · Continuer ({quoteId})
-      </button>
-    </div>
   );
 }
