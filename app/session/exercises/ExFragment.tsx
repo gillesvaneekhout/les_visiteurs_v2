@@ -4,20 +4,21 @@
  * Show a striking 1-2 word fragment from a quote (capitalized in big
  * Cinzel-ish display). User picks which of 4 quotes contains it.
  *
- * Wave 1b implementation:
- *   - Hard-coded fragment + options matching prototype's example
- *     (fragment "« glairer »", correct answer = v2-q02).
- *   - Wave 1c will derive the fragment from the actual quote_id passed
- *     in (extract a punchy 1-2 word substring) and pull distractors
- *     from same-character quotes in lib/seed/quotes.ts.
+ * Wave 1c bugfix (issue #15): the Wave 1b implementation hardcoded
+ * fragment + options to the prototype's example. The verdict drawer
+ * meanwhile read the REAL step quote from quotes.ts, causing a
+ * mismatch (e.g. fragment "glairer" + verdict "Ils ont défenestré
+ * Derrick"). Fixed by deriving everything from the actual `quoteId`
+ * via lib/session/exercise-data.getFragmentExercise.
  */
 
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { playQuoteAudio } from "@/lib/audio/player";
 import { getQuoteAudioUrl } from "@/lib/seed/audio-urls";
+import { getFragmentExercise } from "@/lib/session/exercise-data";
 
 interface ExFragmentProps {
   quoteId: string;
@@ -26,26 +27,12 @@ interface ExFragmentProps {
 }
 
 export function ExFragment({ quoteId, onAnswer }: ExFragmentProps) {
-  // Stub options — Wave 1c reads from corpus.
-  const options = [
-    {
-      id: quoteId, // The right answer: passed-in quote
-      text: "Arrêtez votre chariotte ! Messire veut glairer !",
-    },
-    {
-      id: "d1",
-      text: "Où sont les poulardes ? J'ai faim ! Qu'on ripaille à plein ventre !",
-    },
-    {
-      id: "d2",
-      text: "Je devais jouer au golf et je me retrouve en pleine guerre de Cent Ans.",
-    },
-    {
-      id: "d3",
-      text: "Et on lui pèlera le jonc comme au bailli du Limousin !",
-    },
-  ];
-  const fragment = "« glairer »";
+  // Build the exercise once per mount. SessionRunner re-keys the parent
+  // on `step` so a fresh ExFragment mounts when the slot advances —
+  // which means new mount → new shuffle → different distractor order.
+  // That's intentional: refresh-mid-step gives different placement,
+  // which protects against rote pattern memorization.
+  const ex = useMemo(() => getFragmentExercise(quoteId), [quoteId]);
 
   const [pick, setPick] = useState<string | null>(null);
 
@@ -62,8 +49,7 @@ export function ExFragment({ quoteId, onAnswer }: ExFragmentProps) {
       <div
         className="mb-4 rounded-card border border-gr-gold-deep px-4 py-7 text-center"
         style={{
-          background:
-            "linear-gradient(180deg, #4A3010 0%, #2B1D11 100%)",
+          background: "linear-gradient(180deg, #4A3010 0%, #2B1D11 100%)",
           boxShadow: "inset 0 0 20px rgba(0,0,0,0.5)",
         }}
       >
@@ -71,7 +57,7 @@ export function ExFragment({ quoteId, onAnswer }: ExFragmentProps) {
           className="font-display text-4xl font-black text-gr-gold-bright"
           style={{ letterSpacing: "-0.01em" }}
         >
-          {fragment}
+          {ex.fragment}
         </div>
         <div className="mt-1 text-xs italic text-gr-vellum-dim">
           « vieux français »
@@ -104,7 +90,7 @@ export function ExFragment({ quoteId, onAnswer }: ExFragmentProps) {
 
       {/* The 4 candidate quotes */}
       <div className="flex flex-1 flex-col gap-2">
-        {options.map((o) => {
+        {ex.options.map((o) => {
           const sel = pick === o.id;
           return (
             <button
@@ -131,7 +117,10 @@ export function ExFragment({ quoteId, onAnswer }: ExFragmentProps) {
         variant="gold"
         fullWidth
         disabled={!pick}
-        onClick={() => onAnswer(pick === quoteId)}
+        onClick={() => {
+          const chosen = ex.options.find((o) => o.id === pick);
+          onAnswer(Boolean(chosen?.correct));
+        }}
         className="mt-4"
       >
         Vérifier
