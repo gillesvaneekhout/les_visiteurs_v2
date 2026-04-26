@@ -151,12 +151,19 @@ export async function POST(request: Request) {
     );
   }
 
-  // 3. Apply each outcome to mastery; collect newly_mastered IDs.
+  // 3. Apply each outcome to mastery; collect newly_mastered AND
+  //    newly_demoted IDs. We need both because rank is a function of
+  //    mastered_count, and a session can both promote some quotes and
+  //    demote others — leaving demotions out of the rank computation
+  //    causes rank_changed to flip the wrong way (qa-release review
+  //    finding, PR #3 comment 4320948644).
   const newlyMastered: string[] = [];
+  const newlyDemoted: string[] = [];
   for (const pq of body.per_quote) {
     try {
       const result = await applyQuoteOutcome(supabase, user.id, pq);
       if (result.promoted) newlyMastered.push(pq.quote_id);
+      if (result.demoted) newlyDemoted.push(pq.quote_id);
     } catch (err) {
       console.error("[/api/session] mastery update failed", {
         userId: user.id,
@@ -183,10 +190,12 @@ export async function POST(request: Request) {
     // Non-fatal — streak HUD will read stale values until next session.
   }
 
-  // 5. Compute rank change.
+  // 5. Compute rank change. Subtract demotions so a session with both
+  //    promotions and demotions reports the net effect, not just the gains.
   const totalLive = corpus.length;
   const preRank = rankFor(preMasteredCount, totalLive).rank;
-  const postMasteredCount = preMasteredCount + newlyMastered.length;
+  const postMasteredCount =
+    preMasteredCount + newlyMastered.length - newlyDemoted.length;
   const postRank = rankFor(postMasteredCount, totalLive).rank;
   const rankChanged = preRank.key !== postRank.key;
 

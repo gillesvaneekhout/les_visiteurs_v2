@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import type { Database } from "@/lib/db.types";
 
 /**
  * Supabase client for use in Server Components, Route Handlers, and Server
@@ -23,7 +24,10 @@ export function createSupabaseServerClient() {
 
   const cookieStore = cookies();
 
-  return createServerClient(url, anon, {
+  // The <Database> generic threads typed query results through every
+  // .from(...) call downstream — without it, route handlers fall back
+  // to `any` and lose type safety on the Supabase client.
+  return createServerClient<Database>(url, anon, {
     cookies: {
       get(name: string) {
         return cookieStore.get(name)?.value;
