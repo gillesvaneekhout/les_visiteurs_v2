@@ -125,6 +125,10 @@ When Claude compacts mid-task, the next session should:
    `lib/seed/{quotes,cloze-data,voice,portraits}.ts`. New quotes ship
    via PR, not a CMS. (Gilles dropped Phase 5 admin tool early.)
 
+   **AI review of corpus uses subagent dispatch**, not the
+   `@anthropic-ai/sdk`. Prompt template at `prompts/cloze-review.md`.
+   No SDK, no API key, no install.
+
 2. **API contract locked at `lib/api/types.ts`**. Both frontend and
    backend agents consume the same types. Any new endpoint adds types
    FIRST in a separate commit, then the impl.
