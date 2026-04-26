@@ -9,7 +9,10 @@
     "lint": "next lint",
     "db:apply": "node --env-file=.env.local scripts/apply-migrations.mjs",
     "db:verify": "node --env-file=.env.local scripts/verify-schema.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "e2e:headed": "playwright test --headed",
+    "e2e:ui": "playwright test --ui"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.2",
@@ -27,6 +30,7 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
+    "@playwright/test": "^1.59.1",
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
