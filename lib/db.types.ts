@@ -1,23 +1,3 @@
-// =====================================================================
-// DO NOT EDIT BY HAND.
-// =====================================================================
-//
-// Generated from the live Supabase schema (project irkhxqyyysajwdzzfomo).
-//
-// To regenerate after a schema change:
-//   set -a && source .env.local && set +a
-//   npx supabase gen types typescript --project-id "$SUPABASE_PROJECT_REF" \
-//     > lib/db.types.ts
-//
-// The generator reads the live database (no local Postgres needed) and
-// emits an exhaustive `Database` interface keyed by schema → table.
-// Server code uses it as the type parameter to createClient<Database>(...)
-// so every .from('mastery').select(...) call gets typed columns + return
-// shapes for free.
-//
-// Last generated: schema after migrations 0001-0005 applied.
-// =====================================================================
-
 export type Json =
   | string
   | number
@@ -299,7 +279,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      build_daily_rations: {
+        Args: never
+        Returns: {
+          ration_id: number
+          scope: string
+          scope_id: string
+          theme: string
+        }[]
+      }
       generate_invite_code: { Args: never; Returns: string }
+      infer_theme: { Args: { p_quote_ids: string[] }; Returns: string }
       is_compagnie_leader: {
         Args: { p_compagnie_id: string; p_user_id: string }
         Returns: boolean
@@ -307,6 +297,14 @@ export type Database = {
       is_compagnie_member: {
         Args: { p_compagnie_id: string; p_user_id: string }
         Returns: boolean
+      }
+      pick_ration_for_scope: {
+        Args: { p_user_ids: string[] }
+        Returns: string[]
+      }
+      promote_oldest_member_to_leader: {
+        Args: { p_compagnie_id: string }
+        Returns: string
       }
       shares_compagnie_with: {
         Args: { p_other_user: string }

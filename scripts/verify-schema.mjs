@@ -68,7 +68,8 @@ await q("5. Helper functions exist", `
       'generate_invite_code', 'is_compagnie_member', 'is_compagnie_leader',
       'shares_compagnie_with', 'handle_new_user', 'handle_new_compagnie',
       'enforce_compagnie_member_limit',
-      'pick_ration_for_scope', 'infer_theme', 'build_daily_rations'
+      'pick_ration_for_scope', 'infer_theme', 'build_daily_rations',
+      'promote_oldest_member_to_leader'
     )
   ORDER BY routine_name;
 `);
@@ -77,4 +78,11 @@ await q("6. pg_cron job registered (Wave 1b)", `
   SELECT jobname, schedule, command
   FROM cron.job
   WHERE jobname = 'build-daily-rations';
+`);
+
+await q("7. Realtime publication includes feed_events (Wave 2a)", `
+  SELECT pubname, schemaname, tablename
+  FROM pg_publication_tables
+  WHERE pubname = 'supabase_realtime'
+  ORDER BY tablename;
 `);
