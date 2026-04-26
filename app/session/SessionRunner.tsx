@@ -28,6 +28,7 @@ import { useRouter } from "next/navigation";
 import { HUD } from "@/components/HUD";
 import { useRationToday } from "@/lib/hooks/useRationToday";
 import { quotes } from "@/lib/seed/quotes";
+import { reorderForFragmentSlot } from "@/lib/session/exercise-data";
 import {
   selectIsDone,
   useSessionStore,
@@ -63,9 +64,12 @@ export function SessionRunner() {
   const isDone = useSessionStore(selectIsDone);
 
   // ── Initialise the session when the ration arrives ──
+  // Reorder so the Fragment slot (position 0) gets an iconic punch
+  // word — without it, the exercise degenerates to a Ctrl-F scan
+  // because only one option contains the literal fragment word.
   useEffect(() => {
     if (ration && quoteIds.length === 0) {
-      begin(ration.quote_ids);
+      begin(reorderForFragmentSlot(ration.quote_ids));
     }
   }, [ration, quoteIds.length, begin]);
 

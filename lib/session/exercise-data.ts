@@ -60,17 +60,35 @@ function lookup(quoteId: string): Quote {
 
 /**
  * Pick N distractors from the corpus that are NOT the target.
- * Prefers same-character quotes (semantic ambiguity); fills with
- * cross-character if same-character pool is too thin.
+ *
+ * Three-tier preference (most → least thematic ambiguity):
+ *   1. SAME CHARACTER + SAME FILM (e.g. another Jacquouille line from V1)
+ *   2. SAME FILM, different character (still in the same era / energy)
+ *   3. ANY other quote (last resort — cross-film)
+ *
+ * Why three tiers?
+ *   Single-quote characters (e.g. Enfant has only v2-q15) used to fall
+ *   straight from same-character to any-character, which produced the
+ *   visually-incoherent option set Gilles flagged: a Jacquouille song,
+ *   a kid's TV reference, a revolution speech, a Godefroy juron all in
+ *   the same Fragment. Adding the same-film tier keeps the era/tone
+ *   consistent even when speakers must vary.
  */
 function pickDistractors(target: Quote, n: number): Quote[] {
-  const sameChar = quotes.filter(
-    (q) => q.id !== target.id && q.chr === target.chr
+  const sameCharSameFilm = quotes.filter(
+    (q) => q.id !== target.id && q.chr === target.chr && q.m === target.m
   );
-  const otherChar = quotes.filter(
-    (q) => q.id !== target.id && q.chr !== target.chr
+  const sameFilmDiffChar = quotes.filter(
+    (q) => q.id !== target.id && q.chr !== target.chr && q.m === target.m
   );
-  const pool = [...shuffle(sameChar), ...shuffle(otherChar)];
+  const diffFilm = quotes.filter(
+    (q) => q.id !== target.id && q.m !== target.m
+  );
+  const pool = [
+    ...shuffle(sameCharSameFilm),
+    ...shuffle(sameFilmDiffChar),
+    ...shuffle(diffFilm),
+  ];
   return pool.slice(0, n);
 }
 
@@ -87,6 +105,47 @@ function punchWord(quoteId: string): string {
   const q = lookup(quoteId);
   const words = q.text.split(/\s+/);
   return words.reduce((longest, w) => (w.length > longest.length ? w : longest), "");
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Slot reordering — ensure Fragment (step 0) gets an iconic quote
+// ─────────────────────────────────────────────────────────────────
+
+/**
+ * Whether a quote is iconic enough to use in the Fragment exercise.
+ * Defaults to `true` if the cloze entry doesn't explicitly say
+ * `iconic: false` — keeps existing entries auto-eligible until the
+ * audit explicitly marks them.
+ */
+export function isIconic(quoteId: string): boolean {
+  const cloze = clozeData[quoteId];
+  if (!cloze) return false;
+  return cloze.iconic !== false;
+}
+
+/**
+ * Reorder a ration's quote_ids so position 0 (the Fragment slot) is
+ * always iconic. Other positions are left in original order — the
+ * other exercise types (HalfPlusWho / Cloze / Type) work fine with
+ * non-iconic punch words.
+ *
+ * If the entire ration is non-iconic (vanishingly unlikely with
+ * ~75 / 96 iconic entries), returns the original order.
+ *
+ * The reorder is a single swap — minimal disturbance to whatever
+ * thematic clustering the ration-builder produced. Only the head
+ * moves.
+ */
+export function reorderForFragmentSlot(quoteIds: string[]): string[] {
+  if (quoteIds.length === 0) return quoteIds;
+  if (isIconic(quoteIds[0])) return quoteIds; // already good
+
+  const swapIdx = quoteIds.findIndex((id, i) => i > 0 && isIconic(id));
+  if (swapIdx === -1) return quoteIds; // none iconic — bail
+
+  const next = quoteIds.slice();
+  [next[0], next[swapIdx]] = [next[swapIdx], next[0]];
+  return next;
 }
 
 // ─────────────────────────────────────────────────────────────────
