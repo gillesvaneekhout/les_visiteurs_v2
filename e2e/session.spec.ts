@@ -13,20 +13,75 @@
  *   (a) "passing" run: every answer correct → "RATION TENUE"
  *   (b) "failing" run: every answer wrong → 3 hearts lost → "RATION ROMPUE"
  *
- * The verdict drawer asserts after each step. Drawer text is the same
- * regardless of correctness so both paths share the same drawer-render
- * assertion.
+ * Why we stub /api/ration/today and /api/session here
+ * ───────────────────────────────────────────────────
+ * Wave 1c-2a swapped useRationToday/useSessionSubmit to real fetch.
+ * That made the ration content depend on the live ration-builder, which
+ * picks 5–6 quotes per session for a freshly-created hermetic user
+ * based on their (empty) mastery history. The picks aren't stable —
+ * any of the 41 corpus quotes can land at any slot. The exercise-level
+ * helpers below assume specific quotes (Jacquart's "twister" line for
+ * step 1, etc.), so a live ration would break them on the first run
+ * where the picker chose differently.
  *
- * Note on stubbed hooks:
- *   useRationToday + useSessionSubmit are still Wave-1b stubs at the
- *   time this spec is written. The user-visible flow doesn't depend on
- *   the stubbed-vs-real distinction — when Wave 1c-2a swaps to real
- *   hooks, this spec keeps passing because it tests the screen
- *   transitions, not the network shape.
+ * Fix: intercept /api/ration/today at the network layer and return a
+ * deterministic ration. Also intercept /api/session POST so we don't
+ * try to write a session referencing a fake ration_id. The screen
+ * flow + verdict drawer + outro logic still get full coverage; the
+ * mastery / streak / ration-builder logic is covered by vitest in
+ * lib/server/*.test.ts.
  */
 
-import { test, expect } from "./auth-helpers";
+import { test as base, expect } from "./auth-helpers";
 import type { Page } from "@playwright/test";
+
+// ── deterministic ration fixture used by both passing + failing runs ──
+const MOCK_RATION_QUOTE_IDS = [
+  "v2-q02", // ExFragment expects "Arrêtez votre chariotte..."
+  "v2-q22", // ExHalfPlusWho expects Jacquart + "twister" ending
+  "v3-q01", // ExCloze: "trépasse"
+  "v2-q22", // ExCloze: "twister"  (intentional duplicate — Wave 1b stub shape)
+  "v1-q03", // ExCloze: "aïeul"
+  "v2-q31", // ExType: "Mortecouille !"
+];
+
+// Wrap the auth-helpers `test` to install network stubs before each spec.
+const test = base.extend({
+  page: async ({ page }, use) => {
+    await page.route("**/api/ration/today", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ration_id: 99_999,
+          date: new Date().toISOString().slice(0, 10),
+          theme: "Test deterministic ration",
+          quote_ids: MOCK_RATION_QUOTE_IDS,
+          already_completed: false,
+        }),
+      });
+    });
+
+    await page.route("**/api/session", async (route) => {
+      if (route.request().method() === "POST") {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            session_id: 1,
+            streak_after: 1,
+            rank_changed: false,
+            newly_mastered: [],
+          }),
+        });
+      } else {
+        await route.continue();
+      }
+    });
+
+    await use(page);
+  },
+});
 
 // ─────────────────────────────────────────────────────────────────
 // Helpers — small bits that drive each exercise type
