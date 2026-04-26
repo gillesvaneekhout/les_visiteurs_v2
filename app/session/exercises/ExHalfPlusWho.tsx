@@ -4,46 +4,34 @@
  * Shows the first half of a quote with the speaker hidden. User picks
  * a character AND the correct ending. Both must be right.
  *
- * Wave 1b: hard-coded to v2-q22 (Jacquart's twister threat). Wave 1c
- * will derive from the actual quote_id (split at midpoint, sample 3
- * other endings from same-character quotes).
+ * Wave 1c bugfix (issue #15): the Wave 1b implementation hardcoded the
+ * v2-q22 example. Fixed by deriving everything from the active quoteId
+ * via lib/session/exercise-data.getHalfPlusWhoExercise.
  */
 
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Sigil } from "@/components/Sigil";
-import type { CharacterKey } from "@/lib/seed/quotes";
+import { getHalfPlusWhoExercise } from "@/lib/session/exercise-data";
 
 interface ExHalfPlusWhoProps {
   quoteId: string;
   onAnswer: (ok: boolean) => void;
 }
 
-const CHARACTERS: CharacterKey[] = [
-  "Godefroy",
-  "Jacquouille",
-  "Jacquart",
-  "Béatrice",
-];
+export function ExHalfPlusWho({ quoteId, onAnswer }: ExHalfPlusWhoProps) {
+  const ex = useMemo(() => getHalfPlusWhoExercise(quoteId), [quoteId]);
 
-export function ExHalfPlusWho({ onAnswer }: ExHalfPlusWhoProps) {
-  // The first half — drives the question
-  const firstHalf =
-    "Je vous préviens, je vais appeler mon excellent ami le préfet Sylvain Wilbo,";
+  const [whoPick, setWhoPick] = useState<string | null>(null);
+  const [endPick, setEndPick] = useState<string | null>(null);
 
-  const endings = [
-    { id: "e1", text: "et y en a qui vont twister !", correct: true },
-    { id: "e2", text: "et qu'on lui pèle le jonc !" },
-    { id: "e3", text: "et on déroulera, Gilbert !" },
-  ];
-
-  const [who, setWho] = useState<CharacterKey | null>(null);
-  const [end, setEnd] = useState<string | null>(null);
-
-  // Both must be right. Speaker = Jacquart, ending = e1.
-  const ok = who === "Jacquart" && end === "e1";
+  // Both must be right. The endings carry a `correct` flag; speakers
+  // are matched by string equality against `correctSpeaker`.
+  const ok =
+    whoPick === ex.correctSpeaker &&
+    Boolean(ex.endings.find((e) => e.id === endPick)?.correct);
 
   return (
     <div className="flex flex-1 flex-col p-4">
@@ -57,7 +45,7 @@ export function ExHalfPlusWho({ onAnswer }: ExHalfPlusWhoProps) {
         style={{ background: "rgba(232,215,166,0.04)" }}
       >
         <div className="t-quote text-lg leading-snug text-gr-gold-bright">
-          « {firstHalf}…
+          « {ex.firstHalf}…
         </div>
       </div>
 
@@ -66,13 +54,13 @@ export function ExHalfPlusWho({ onAnswer }: ExHalfPlusWhoProps) {
         1. Qui parle&nbsp;?
       </div>
       <div className="mb-3 grid grid-cols-4 gap-1.5">
-        {CHARACTERS.map((c) => {
-          const sel = who === c;
+        {ex.speakers.map((c) => {
+          const sel = whoPick === c;
           return (
             <button
               key={c}
               type="button"
-              onClick={() => setWho(c)}
+              onClick={() => setWhoPick(c)}
               className="flex flex-col items-center gap-1 rounded-sharp p-2 transition"
               style={{
                 background: sel
@@ -97,13 +85,13 @@ export function ExHalfPlusWho({ onAnswer }: ExHalfPlusWhoProps) {
         2. … et la chute&nbsp;?
       </div>
       <div className="flex flex-1 flex-col gap-1.5">
-        {endings.map((o) => {
-          const sel = end === o.id;
+        {ex.endings.map((o) => {
+          const sel = endPick === o.id;
           return (
             <button
               key={o.id}
               type="button"
-              onClick={() => setEnd(o.id)}
+              onClick={() => setEndPick(o.id)}
               className="rounded-sharp px-3 py-2.5 text-left text-sm transition"
               style={{
                 background: sel
@@ -123,7 +111,7 @@ export function ExHalfPlusWho({ onAnswer }: ExHalfPlusWhoProps) {
       <Button
         variant="gold"
         fullWidth
-        disabled={!who || !end}
+        disabled={!whoPick || !endPick}
         onClick={() => onAnswer(ok)}
         className="mt-4"
       >

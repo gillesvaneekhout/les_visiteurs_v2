@@ -100,43 +100,90 @@ async function dismissVerdict(page: Page) {
     .click();
 }
 
-/** Step 0 — ExFragment. First option is the correct one. */
+/**
+ * Step 0 — ExFragment.
+ *
+ * Wave 1c bugfix (issue #15): the exercise's distractors are now
+ * sampled randomly from same-character quotes per render. So we can't
+ * hardcode a specific wrong-answer text. Instead:
+ *   - correct: click the option whose text contains a stable substring
+ *     from the target quote (v2-q02 = "Arrêtez votre chariotte").
+ *   - wrong: click the first option that does NOT contain that substring.
+ */
 async function answerFragment(page: Page, correct: boolean) {
-  // Wait for the fragment heading to confirm we're on the right exercise.
   await expect(page.getByText("◆ Le fragment")).toBeVisible();
 
-  // The 4 options are buttons containing the candidate quote text.
-  // Correct = "Arrêtez votre chariotte..."; we always pick that on
-  // success runs and an unrelated one on failure runs.
-  const opt = correct
-    ? page.getByRole("button", { name: /Arrêtez votre chariotte/ })
-    : page.getByRole("button", { name: /jonc comme au bailli/ });
-  await opt.click();
+  const correctOpt = page.getByRole("button", {
+    name: /Arrêtez votre chariotte/,
+  });
+
+  if (correct) {
+    await correctOpt.click();
+  } else {
+    // Pick any option whose text doesn't match the correct one. We
+    // identify option buttons by class — the gold-bordered cards. As
+    // a robust selector, find buttons whose accessible name has a
+    // sentence-ending punctuation (quote candidates always do, the
+    // "Vérifier" CTA does not).
+    const buttons = page.getByRole("button");
+    const count = await buttons.count();
+    for (let i = 0; i < count; i++) {
+      const b = buttons.nth(i);
+      const name = (await b.getAttribute("aria-label")) ?? (await b.textContent()) ?? "";
+      const isQuoteCandidate =
+        name.length > 25 &&
+        !/Arrêtez votre chariotte/.test(name) &&
+        !/^Vérifier$/i.test(name.trim());
+      if (isQuoteCandidate) {
+        await b.click();
+        break;
+      }
+    }
+  }
   await page.getByRole("button", { name: "Vérifier" }).click();
 }
 
-/** Step 1 — ExHalfPlusWho. Correct = Jacquart + ending e1 ("twister"). */
+/**
+ * Step 1 — ExHalfPlusWho.
+ *
+ * Wave 1c bugfix (issue #15): the speaker pool + ending pool are now
+ * dynamic per quoteId. For the deterministic ration stub the slot 1
+ * quote is v2-q22 (Jacquart, "...y en a qui vont twister !").
+ *   - correct: pick Jacquart + the ending containing "twister"
+ *   - wrong: pick any non-Jacquart speaker + any ending NOT containing
+ *     "twister"
+ */
 async function answerHalfPlusWho(page: Page, correct: boolean) {
-  // The kicker reads "◆ Qui parle ? Et la suite ?" — match by the
-  // first sub-prompt "1. Qui parle" which is unique to this exercise.
   await expect(page.getByText(/1\.\s*Qui parle/)).toBeVisible();
 
   if (correct) {
-    // 4 character buttons; click the one labelled "Jacquart"
-    await page
-      .getByRole("button", { name: "Jacquart" })
-      .click();
-    // Endings are buttons; click the one with "twister"
+    await page.getByRole("button", { name: "Jacquart" }).click();
     await page
       .getByRole("button", { name: /qui vont twister/ })
       .click();
   } else {
-    await page
-      .getByRole("button", { name: "Godefroy" })
-      .click();
-    await page
-      .getByRole("button", { name: /pèle le jonc/ })
-      .click();
+    // Speaker grid contains 4 buttons whose name is one of the
+    // CharacterKeys. Pick the first speaker button that's NOT Jacquart.
+    const speakers = ["Godefroy", "Jacquouille", "Béatrice", "Frenegonde", "Dame", "Enfant", "Descendant"];
+    for (const name of speakers) {
+      const b = page.getByRole("button", { name, exact: false });
+      if (await b.count()) {
+        await b.first().click();
+        break;
+      }
+    }
+    // Ending buttons start with "…" — pick the first one whose text
+    // doesn't contain "twister".
+    const endings = page.getByRole("button").filter({ hasText: /^…/ });
+    const count = await endings.count();
+    for (let i = 0; i < count; i++) {
+      const b = endings.nth(i);
+      const txt = (await b.textContent()) ?? "";
+      if (!/twister/.test(txt)) {
+        await b.click();
+        break;
+      }
+    }
   }
 
   await page.getByRole("button", { name: "Vérifier" }).click();

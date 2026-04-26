@@ -1,0 +1,262 @@
+/**
+ * Exercise data builders.
+ *
+ * Wave 1b shipped Fragment / HalfPlusWho / Type with hardcoded content
+ * from the prototype's example (always "glairer" / "twister" / "Mortecouille")
+ * regardless of which quote was active at that step. This caused issue
+ * #15 — the verdict drawer's "La parole exacte" panel showed the actual
+ * step quote, which didn't match what the exercise had asked about.
+ *
+ * These three pure functions take a `quoteId` and return everything the
+ * exercise needs to render: fragment word, options with a correct flag,
+ * speaker, hint, etc. They never reach into stores or hooks — they read
+ * the static corpus + clozeData and that's it. That keeps them
+ * unit-testable and means the exercise components can stay dumb.
+ *
+ * Authoring rules baked in:
+ *   - Fragment word for Fragment + Type comes from clozeData.blanks[0].answer
+ *     because those words are already curated punch picks per quote.
+ *   - Distractor pool prefers same-character quotes (more semantic
+ *     ambiguity = harder), falls back to other characters when the same
+ *     character has fewer than 3 alternatives.
+ *   - Shuffling is randomized per render (Math.random in useState init)
+ *     — fine for v1; can become seeded by (quoteId, slotIndex) later for
+ *     hermetic E2E if needed.
+ */
+
+import {
+  characters,
+  quotes,
+  type CharacterKey,
+  type Quote,
+} from "@/lib/seed/quotes";
+import { clozeData } from "@/lib/seed/cloze-data";
+
+// ─────────────────────────────────────────────────────────────────
+// Shared helpers
+// ─────────────────────────────────────────────────────────────────
+
+/**
+ * Random shuffle (Fisher-Yates). Mutates a copy, returns it.
+ * Render-time only — Math.random is fine.
+ */
+function shuffle<T>(arr: readonly T[]): T[] {
+  const out = arr.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Find a quote by ID. Throws on miss — caller guarantees it exists. */
+function lookup(quoteId: string): Quote {
+  const q = quotes.find((x) => x.id === quoteId);
+  if (!q) {
+    throw new Error(`exercise-data: quote ${quoteId} not found in corpus`);
+  }
+  return q;
+}
+
+/**
+ * Pick N distractors from the corpus that are NOT the target.
+ * Prefers same-character quotes (semantic ambiguity); fills with
+ * cross-character if same-character pool is too thin.
+ */
+function pickDistractors(target: Quote, n: number): Quote[] {
+  const sameChar = quotes.filter(
+    (q) => q.id !== target.id && q.chr === target.chr
+  );
+  const otherChar = quotes.filter(
+    (q) => q.id !== target.id && q.chr !== target.chr
+  );
+  const pool = [...shuffle(sameChar), ...shuffle(otherChar)];
+  return pool.slice(0, n);
+}
+
+/**
+ * Pull the curated "punch word" for a quote. Falls back to extracting
+ * the longest word if a quote somehow has no cloze data.
+ */
+function punchWord(quoteId: string): string {
+  const cloze = clozeData[quoteId];
+  if (cloze && cloze.blanks[0]?.answer) {
+    return cloze.blanks[0].answer;
+  }
+  // Defensive — shouldn't happen because cloze:check enforces 41/41.
+  const q = lookup(quoteId);
+  const words = q.text.split(/\s+/);
+  return words.reduce((longest, w) => (w.length > longest.length ? w : longest), "");
+}
+
+// ─────────────────────────────────────────────────────────────────
+// ExFragment — "D'où vient ce mot ?"
+// ─────────────────────────────────────────────────────────────────
+
+export interface FragmentExercise {
+  /** Fragment word with French quote marks, e.g. "« glairer »". */
+  fragment: string;
+  /** Speaker of the correct quote — surfaced in Verdict for issue #10. */
+  speaker: CharacterKey;
+  /** 4 quote options, randomized order. One has correct=true. */
+  options: Array<{
+    /** Stable ID we compare against on submit. */
+    id: string;
+    /** Text shown in the button. */
+    text: string;
+    /** True for the correct quote. */
+    correct: boolean;
+  }>;
+}
+
+export function getFragmentExercise(quoteId: string): FragmentExercise {
+  const target = lookup(quoteId);
+  const word = punchWord(quoteId);
+  const distractors = pickDistractors(target, 3);
+
+  const options = shuffle([
+    { id: target.id, text: target.text, correct: true },
+    ...distractors.map((q) => ({ id: q.id, text: q.text, correct: false })),
+  ]);
+
+  return {
+    fragment: `« ${word} »`,
+    speaker: target.chr,
+    options,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────
+// ExHalfPlusWho — "Qui parle ? Et la suite ?"
+// ─────────────────────────────────────────────────────────────────
+
+export interface HalfPlusWhoExercise {
+  /** First half of the quote, ending with "…" elision. */
+  firstHalf: string;
+  /** The correct speaker. */
+  correctSpeaker: CharacterKey;
+  /** 4 speaker options including the correct one. */
+  speakers: CharacterKey[];
+  /** 4 ending options including the correct one (correct=true). */
+  endings: Array<{
+    /** Stable id (the quote's id, or "real" for the target). */
+    id: string;
+    text: string;
+    correct: boolean;
+  }>;
+}
+
+/**
+ * Find a sensible split point for HalfPlusWho. We prefer to split at
+ * a punctuation boundary that's roughly in the middle of the quote —
+ * comma, exclamation point, question mark — so the second half reads
+ * as a coherent ending rather than a sliced phrase.
+ */
+function findSplitIndex(text: string): number {
+  const target = Math.floor(text.length * 0.5);
+  // Look for a punct + space within ±15 chars of the midpoint.
+  for (let r = 0; r < 20; r++) {
+    for (const offset of [-r, r]) {
+      const i = target + offset;
+      if (i < 8 || i > text.length - 8) continue;
+      // Match a delimiter that's close to mid-sentence.
+      if (/[,!?;]\s/.test(text.slice(i, i + 2))) {
+        return i + 1;
+      }
+    }
+  }
+  // Fallback: split at the nearest space to the midpoint.
+  let i = target;
+  while (i < text.length && text[i] !== " ") i++;
+  while (i > 0 && text[i - 1] === " ") i--;
+  return i;
+}
+
+export function getHalfPlusWhoExercise(quoteId: string): HalfPlusWhoExercise {
+  const target = lookup(quoteId);
+  const splitAt = findSplitIndex(target.text);
+  const firstHalf = target.text.slice(0, splitAt).trim();
+  const realEnding = target.text.slice(splitAt).trim();
+
+  // 3 distractor endings — pull from same-character quotes preferred,
+  // truncated to a comparable length so options aren't obvious by size.
+  const distractorQuotes = pickDistractors(target, 3);
+  const distractors = distractorQuotes.map((q) => {
+    const split = findSplitIndex(q.text);
+    return {
+      id: q.id,
+      text: q.text.slice(split).trim(),
+      correct: false,
+    };
+  });
+  const endings = shuffle([
+    { id: target.id, text: realEnding, correct: true },
+    ...distractors,
+  ]);
+
+  // 4 speaker options including the real speaker. Pull from the
+  // characters map so we don't show "Enfant" for adult-only quotes.
+  const allChars = Object.keys(characters) as CharacterKey[];
+  const otherChars = shuffle(allChars.filter((c) => c !== target.chr));
+  const speakers = shuffle([target.chr, ...otherChars.slice(0, 3)]);
+
+  return {
+    firstHalf,
+    correctSpeaker: target.chr,
+    speakers,
+    endings,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────
+// ExType — "Tape le juron"
+// ─────────────────────────────────────────────────────────────────
+
+export interface TypeExercise {
+  /**
+   * The target string the user must type. Uses the curated cloze punch
+   * word — typing the whole quote would be brutal for long lines.
+   */
+  target: string;
+  /** Speaker of the source quote. */
+  speaker: CharacterKey;
+  /**
+   * Free-form hint copy. We compose it from the target's shape:
+   * letter count, first/last letter or characteristic ending.
+   */
+  hint: string;
+  /** Short scene cue from the source quote (one phrase). */
+  cue: string;
+}
+
+function buildHint(target: string): string {
+  // Strip terminal punctuation for shape-based hints, but keep the
+  // hint counting the actual target characters so users have a clean
+  // signal of "how big is this".
+  const stripped = target.replace(/[!?.,;:]+$/g, "").trim();
+  const words = stripped.split(/\s+/).filter(Boolean);
+  const lastWord = words[words.length - 1];
+  const lettersOnly = stripped.replace(/[^A-Za-zÀ-ÿ]/g, "");
+
+  if (words.length === 1) {
+    // Single-word juron — give endings + length.
+    return `Indice : 1 mot, ${lettersOnly.length} lettres, finit par « ${lastWord.slice(-3)} ».`;
+  }
+  if (words.length <= 3) {
+    return `Indice : ${words.length} mots, ${lettersOnly.length} lettres au total. Commence par « ${words[0]} ».`;
+  }
+  // Long: a first-word hint is plenty; users would never recall a
+  // long line verbatim by typing.
+  return `Indice : commence par « ${words[0]} », finit par « ${lastWord} ».`;
+}
+
+export function getTypeExercise(quoteId: string): TypeExercise {
+  const q = lookup(quoteId);
+  const target = punchWord(quoteId);
+  return {
+    target,
+    speaker: q.chr,
+    hint: buildHint(target),
+    cue: q.scene,
+  };
+}

@@ -20,6 +20,7 @@
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { Sigil } from "@/components/Sigil";
+import { quotes, type CharacterKey } from "@/lib/seed/quotes";
 import { pickVoice, type VoiceLine } from "@/lib/seed/voice";
 import { useEffect, useMemo } from "react";
 import { playQuoteAudio, playVoiceLine } from "@/lib/audio/player";
@@ -178,7 +179,7 @@ export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) 
         </div>
       </div>
 
-      {/* On miss: show the exact correct answer */}
+      {/* On miss: show the exact correct answer + speaker (issue #10) */}
       {!ok && target && (
         <div
           className="mt-3 rounded-sharp border-l-2 border-gr-blood-bright px-3 py-2.5"
@@ -194,6 +195,30 @@ export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) 
           <div className="mt-0.5 font-display text-[15px] font-bold text-gr-gold-bright">
             {target}
           </div>
+          {/*
+            Speaker attribution — issue #10. We look up the quote in
+            the static corpus by quoteId. lecture takes precedence (it
+            came directly from cloze-data and already carries `who`),
+            else we resolve from quotes.ts. Falls back to nothing if
+            the quote isn't in the corpus (defensive — shouldn't happen).
+          */}
+          {(() => {
+            const speaker: CharacterKey | string | null =
+              lecture?.who ??
+              (quoteId
+                ? (quotes.find((q) => q.id === quoteId)?.chr ?? null)
+                : null);
+            if (!speaker) return null;
+            return (
+              <div className="mt-1.5 flex items-center gap-1.5 text-[10.5px] text-gr-vellum-dim">
+                <Sigil
+                  name={speaker as CharacterKey}
+                  size={14}
+                />
+                <span className="t-rune tracking-rune">{speaker}</span>
+              </div>
+            );
+          })()}
         </div>
       )}
 

@@ -8,15 +8,19 @@
  *
  * That way "Mortecouille" / "mortecouille!" / "morte couille" all match.
  *
- * Wave 1b hard-codes the target to "Mortecouille !" (v2-q31). Wave 1c
- * will look it up from the corpus and synthesize a hint dynamically.
+ * Wave 1c bugfix (issue #15): the Wave 1b implementation hardcoded the
+ * target to "Mortecouille !" and the speaker to Godefroy. Fixed by
+ * pulling target + speaker + hint from getTypeExercise. Target is now
+ * the curated cloze punch word per quote — typing the full quote would
+ * be brutal for long lines.
  */
 
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Sigil } from "@/components/Sigil";
+import { getTypeExercise } from "@/lib/session/exercise-data";
 
 interface ExTypeProps {
   quoteId: string;
@@ -30,19 +34,20 @@ interface ExTypeProps {
 function normalize(s: string): string {
   return s
     .toLowerCase()
-    .replace(/[!,.?;:'"\s-]/g, "")
-    .replace(/[éèê]/g, "e")
-    .replace(/[àâ]/g, "a")
-    .replace(/[ô]/g, "o")
-    .replace(/[ùû]/g, "u")
+    .replace(/[!,.?;:'"\s\-]/g, "")
+    .replace(/[éèêë]/g, "e")
+    .replace(/[àâä]/g, "a")
+    .replace(/[ôö]/g, "o")
+    .replace(/[ùûü]/g, "u")
+    .replace(/[îï]/g, "i")
     .replace(/[ç]/g, "c");
 }
 
-export function ExType({ onAnswer }: ExTypeProps) {
-  const target = "Mortecouille !";
+export function ExType({ quoteId, onAnswer }: ExTypeProps) {
+  const ex = useMemo(() => getTypeExercise(quoteId), [quoteId]);
 
   const [val, setVal] = useState("");
-  const ok = normalize(val) === normalize(target);
+  const ok = normalize(val) === normalize(ex.target);
 
   return (
     <div className="flex flex-1 flex-col p-4">
@@ -56,19 +61,16 @@ export function ExType({ onAnswer }: ExTypeProps) {
         style={{ background: "rgba(232,215,166,0.04)" }}
       >
         <div className="mb-2 flex items-center gap-2.5">
-          <Sigil name="Godefroy" size={28} />
+          <Sigil name={ex.speaker} size={28} />
           <div>
             <div className="font-display text-[13px] font-black uppercase tracking-wider text-gr-gold-bright">
-              GODEFROY
+              {ex.speaker.toUpperCase()}
             </div>
-            <div className="text-[10.5px] text-gr-vellum-dim">
-              en colère, lâche son juron favori
-            </div>
+            <div className="text-[10.5px] text-gr-vellum-dim">{ex.cue}</div>
           </div>
         </div>
         <div className="text-xs italic leading-snug text-gr-vellum-3">
-          Indice&nbsp;: 1 mot, finit par «&nbsp;ouille&nbsp;».
-          13 lettres.
+          {ex.hint}
         </div>
       </div>
 
