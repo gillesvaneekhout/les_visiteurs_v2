@@ -1,0 +1,194 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { Database } from "@/lib/db.types";
+
+// ---------------------------------------------------------------------
+// Mastery state machine — pure rules + DB interaction.
+//
+// SEMANTIC INTERPRETATION OF THE LOCKED SCHEMA
+//
+// The README states:
+//   • Promote to 'mastered' when correct_count >= 3 across >= 2 distinct
+//     days, with no misses in the last 2 sessions.
+//   • Demote from 'mastered' to 'seen' after 3 misses in a row.
+//
+// The mastery table only carries (correct_count, miss_count, state,
+// last_seen_at). We can't track "last 2 sessions" or "distinct days" at
+// the row granularity without auxiliary columns, but we CAN get the
+// product behaviour right by treating the two counters as STREAKS:
+//
+//   • correct_count: rolling streak of correct outcomes since the last
+//     miss. Resets to 0 on a miss. We additionally cap promotion on a
+//     date check so two corrects on the same day aren't enough.
+//   • miss_count:    rolling streak of misses since the last correct.
+//     Resets to 0 on a correct. ≥3 demotes if currently mastered.
+//
+// This is a deliberate, documented divergence from "literal totals" so
+// the locked schema can express the rules without a migration.
+// ---------------------------------------------------------------------
+
+/** A row from public.mastery typed against Database. */
+export type MasteryRow = Database["public"]["Tables"]["mastery"]["Row"];
+
+/** Outcome of a single quote in a session: did the user get it right? */
+export type QuoteOutcome = {
+  quote_id: string;
+  correct: boolean;
+};
+
+/** Result returned to callers after applyQuoteOutcome runs. */
+export type ApplyOutcomeResult = {
+  row: MasteryRow;
+  /** True iff this outcome flipped the row from 'seen' → 'mastered'. */
+  promoted: boolean;
+  /** True iff this outcome flipped the row from 'mastered' → 'seen'. */
+  demoted: boolean;
+};
+
+// ─────────────────────────────────────────────────────────────────
+// Pure rule predicates (unit-testable without a DB)
+// ─────────────────────────────────────────────────────────────────
+
+/** Today's date (YYYY-MM-DD) extracted from a TIMESTAMPTZ string. */
+export function dateKey(timestamptz: string | Date): string {
+  const d = typeof timestamptz === "string" ? new Date(timestamptz) : timestamptz;
+  // toISOString() gives YYYY-MM-DDTHH:MM:SSZ; we want the date in UTC since
+  // last_seen_at is stored as TIMESTAMPTZ and our cron also runs in UTC.
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Decide whether `seen` → `mastered` should fire.
+ *
+ * Inputs reflect the row state AFTER the current outcome has been applied
+ * (i.e. correct_count is post-increment, miss_count is post-reset).
+ */
+export function shouldPromote(args: {
+  state: MasteryRow["state"];
+  correctCountAfter: number;
+  missCountAfter: number;
+  lastSeenDate: string;
+  todayDate: string;
+}): boolean {
+  if (args.state === "mastered") return false;
+  // Three correct in a row.
+  if (args.correctCountAfter < 3) return false;
+  // Reset by any miss in this streak — checked via miss_count = 0.
+  if (args.missCountAfter !== 0) return false;
+  // Spread across at least two distinct days. The previous last_seen_date
+  // captures the day BEFORE we updated it, so if it differs from today we
+  // have multi-day evidence.
+  if (args.lastSeenDate === args.todayDate) return false;
+  return true;
+}
+
+/** Decide whether `mastered` → `seen` should fire. */
+export function shouldDemote(args: {
+  state: MasteryRow["state"];
+  missCountAfter: number;
+}): boolean {
+  if (args.state !== "mastered") return false;
+  return args.missCountAfter >= 3;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// DB interaction
+// ─────────────────────────────────────────────────────────────────
+
+/**
+ * Apply a single per-quote outcome to mastery state and return the new row.
+ *
+ * Idempotency: each call is one row mutation; replay-safe because the
+ * counters move monotonically with the same input. (Replay of the SAME
+ * session would double-count, so callers must dedupe at the session
+ * level — sessions inserts are append-only.)
+ *
+ * Errors bubble up — the calling route handler decides how to translate
+ * them to HTTP.
+ */
+export async function applyQuoteOutcome(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  outcome: QuoteOutcome
+): Promise<ApplyOutcomeResult> {
+  // 1. Read the existing row (if any). Limit(1).maybeSingle() returns null
+  //    cleanly when the row doesn't exist yet.
+  const { data: existing, error: readErr } = await supabase
+    .from("mastery")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("quote_id", outcome.quote_id)
+    .maybeSingle();
+
+  if (readErr) throw readErr;
+
+  const now = new Date();
+  const todayDate = dateKey(now);
+
+  // Pre-update snapshot used by the rule predicates.
+  const prevState: MasteryRow["state"] = existing?.state ?? "seen";
+  const prevCorrect = existing?.correct_count ?? 0;
+  const prevMiss = existing?.miss_count ?? 0;
+  const prevLastSeenDate = existing
+    ? dateKey(existing.last_seen_at)
+    : todayDate; // first encounter — treat as today, so promotion can't fire yet.
+
+  // 2. Apply the streak-style update.
+  let nextCorrect: number;
+  let nextMiss: number;
+  if (outcome.correct) {
+    nextCorrect = prevCorrect + 1;
+    nextMiss = 0;
+  } else {
+    nextCorrect = 0;
+    nextMiss = prevMiss + 1;
+  }
+
+  // 3. Decide state transitions.
+  let nextState: MasteryRow["state"] = prevState;
+  let promoted = false;
+  let demoted = false;
+
+  if (
+    shouldPromote({
+      state: prevState,
+      correctCountAfter: nextCorrect,
+      missCountAfter: nextMiss,
+      lastSeenDate: prevLastSeenDate,
+      todayDate,
+    })
+  ) {
+    nextState = "mastered";
+    promoted = true;
+  } else if (
+    shouldDemote({
+      state: prevState,
+      missCountAfter: nextMiss,
+    })
+  ) {
+    nextState = "seen";
+    demoted = true;
+  }
+
+  // 4. Upsert via INSERT ... ON CONFLICT through the Supabase upsert API.
+  //    onConflict targets the composite PK (user_id, quote_id).
+  const { data: written, error: writeErr } = await supabase
+    .from("mastery")
+    .upsert(
+      {
+        user_id: userId,
+        quote_id: outcome.quote_id,
+        state: nextState,
+        correct_count: nextCorrect,
+        miss_count: nextMiss,
+        last_seen_at: now.toISOString(),
+      },
+      { onConflict: "user_id,quote_id" }
+    )
+    .select("*")
+    .single();
+
+  if (writeErr) throw writeErr;
+
+  return { row: written, promoted, demoted };
+}

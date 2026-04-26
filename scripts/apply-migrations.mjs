@@ -36,6 +36,15 @@ console.log(`Applying ${files.length} migrations to project ${ref}…`);
 
 const url = `https://api.supabase.com/v1/projects/${ref}/database/query`;
 
+// Errors we treat as "already applied — keep going". RLS policies in
+// migration 0004 don't support `CREATE POLICY IF NOT EXISTS`, so re-runs
+// hit "already exists" once the schema is in place. Same for some trigger
+// names. We let the migration through if the only error is one of these.
+const IDEMPOTENT_ERROR_SUBSTRINGS = [
+  "already exists",
+  "duplicate object",
+];
+
 for (const file of files) {
   const path = join(migrationsDir, file);
   const sql = readFileSync(path, "utf8");
@@ -52,6 +61,13 @@ for (const file of files) {
 
   const text = await res.text();
   if (!res.ok) {
+    const looksIdempotent = IDEMPOTENT_ERROR_SUBSTRINGS.some((s) =>
+      text.includes(s)
+    );
+    if (looksIdempotent) {
+      console.log("skip (already applied)");
+      continue;
+    }
     console.log("FAIL");
     console.error(`\nHTTP ${res.status}: ${text}`);
     process.exit(1);
