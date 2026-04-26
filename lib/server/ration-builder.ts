@@ -189,11 +189,29 @@ function enforceSpeakerSpread(
     const chr = result[i].chr;
     if (!overCap(chr)) continue;
 
-    // Find a substitute whose speaker isn't yet at cap.
+    // ── Tier-S preservation (issue: corpus expansion to 96 quotes
+    // exposed that this loop could swap out the LAST S-tier pick when
+    // forcing variety, breaking the easy-guarantee from the previous
+    // step. Fix: if removing this slot would leave zero S-tier quotes,
+    // require the substitute to also be S-tier so the guarantee survives.)
+    const removingLastS =
+      result[i].tier === "S" &&
+      result.filter((q, j) => j !== i && q.tier === "S").length === 0;
+
+    // Find a substitute whose speaker isn't yet at cap. When removing
+    // the last S-tier, restrict to S-tier subs.
     const sub = altPool.find(
-      (q) => (counts.get(q.chr) ?? 0) < cap && !chosen.has(q.id)
+      (q) =>
+        (counts.get(q.chr) ?? 0) < cap &&
+        !chosen.has(q.id) &&
+        (!removingLastS || q.tier === "S")
     );
-    if (!sub) continue;
+    if (!sub) {
+      // No safe substitute exists — leave this slot alone rather than
+      // break the easy guarantee. The cap will be slightly violated,
+      // which is the lesser evil.
+      continue;
+    }
 
     counts.set(chr, (counts.get(chr) ?? 0) - 1);
     counts.set(sub.chr, (counts.get(sub.chr) ?? 0) + 1);

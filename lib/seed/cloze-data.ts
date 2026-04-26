@@ -1,10 +1,10 @@
 /**
- * Cloze data for all 40 quotes — Wave 1c-1 corpus generation.
+ * Cloze data — initially Wave 1c-1 (41 entries), extended Wave 4d
+ * (2026-04) with 55 entries promoted from quote-candidates.ts → 96 total.
  *
- * This replaces the 3-quote `cloze-fixtures.ts` from Wave 1b. Wave 1c-2
- * will swap the SessionRunner's import from `cloze-fixtures` to this
- * file, so every quote has cloze-ready data and the FallbackType branch
- * can be removed.
+ * This replaced the 3-quote `cloze-fixtures.ts` from Wave 1b. Wave 1c-2
+ * swapped the SessionRunner's import from `cloze-fixtures` to this file
+ * so every quote has cloze-ready data.
  *
  * Authoring rules (matching the rules in cloze-fixtures.ts so the two
  * formats are interchangeable):
@@ -19,11 +19,24 @@
  *   - For very short quotes ("Mortecouille !", "Diiiiingueu !"), blank
  *     the entire signature word — that IS the joke
  *
- * STATUS: shipping for Wave 1c-1. Owner review per quote welcome —
- * each entry's distractors are debatable; the bar is "the user must
- * pause for half a second before picking", not "no one ever guesses
- * wrong". Edit any line directly; this is committed source, not
- * generated runtime data.
+ * Wave 4d override (Gilles):
+ *   - Prefer blanking INVENTED words (foldingue, chariotte, merdasse,
+ *     gourdasse, Mortecouille, glairer, ripaille, réussissement,
+ *     menterie, amichée, pesteux, binz, juvamine, quenouilles,
+ *     pourrissement, etc.) and MEDIEVAL words (maraud, ribaud, manant,
+ *     bailli, sarrasin, jonc, aïeul, serf, vilain, messire, etc.) over
+ *     plain modern words.
+ *   - When the existing blank is too plain and a juicier option exists
+ *     in the same quote, swap the blank.
+ *   - When no good single inventive word exists but a phrase captures
+ *     the punch, blank the phrase (the {0} placeholder absorbs multi-
+ *     word blanks).
+ *
+ * STATUS: shipping for Wave 4d. Owner review per quote welcome — each
+ * entry's distractors are debatable; the bar is "the user must pause
+ * for half a second before picking", not "no one ever guesses wrong".
+ * Edit any line directly; this is committed source, not generated
+ * runtime data.
  */
 
 import type { CharacterKey } from "@/lib/seed/quotes";
@@ -54,9 +67,12 @@ export interface ClozeFixture {
 }
 
 /**
- * The 40 cloze fixtures, keyed by quote_id from lib/seed/quotes.ts.
+ * The 96 cloze fixtures, keyed by quote_id from lib/seed/quotes.ts.
  *
- * Order roughly mirrors the quotes file: V1 (15) → V2 (15) → V3 (10).
+ * Order roughly mirrors the quotes file:
+ *   V1 (16 originaux + 35 promus = 51)
+ *   V2 (15 originaux + 11 promus = 26)
+ *   V3 (10 originaux + 9 promus = 19)
  */
 export const clozeData: Record<string, ClozeFixture> = {
   // ─── VISITEURS I (15) ────────────────────────────────────────────
@@ -98,6 +114,8 @@ export const clozeData: Record<string, ClozeFixture> = {
   },
 
   // "Je suis ton aïeul." — already in cloze-fixtures.ts; copied verbatim.
+  // Review (2026-04): swapped distractors so they read more like
+  // family/lineage hints, not random medieval roles.
   "v1-q03": {
     quoteId: "v1-q03",
     intro: "Godefroy révèle le lien de sang",
@@ -106,7 +124,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "aïeul",
-        options: ["aïeul", "manant", "bailli", "compère"],
+        options: ["aïeul", "ancêtre", "parent", "compère"],
       },
     ],
     full: "JE SUIS TON AÏEUL.",
@@ -130,6 +148,8 @@ export const clozeData: Record<string, ClozeFixture> = {
   },
 
   // "Jacquouille ! Passe-moi la gourdasse, j'ai grand soif !"
+  // Review (2026-04): tightened distractors to keep the augmentatif
+  // -asse / -aille register that makes `gourdasse` punchy.
   "v1-q05": {
     quoteId: "v1-q05",
     intro: "Godefroy réclame à boire",
@@ -138,13 +158,16 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "gourdasse",
-        options: ["gourdasse", "dame-jeanne", "outre", "buire"],
+        options: ["gourdasse", "gourdaille", "bouteillasse", "outre"],
       },
     ],
     full: "JACQUOUILLE ! PASSE-MOI LA GOURDASSE, J'AI GRAND SOIF !",
   },
 
   // "Ohhh, j'ai vu une grosse bête !"
+  // Review (2026-04): dropped `bestiole` (diminutif clashes with "grosse"),
+  // dropped `gueuse` (sense too far), kept register monosyllabe/bisyllabe
+  // médiéval. `bête` itself is plain — Gilles's call to keep simple.
   "v1-q06": {
     quoteId: "v1-q06",
     intro: "Jacquouille voit une voiture de police",
@@ -153,7 +176,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "bête",
-        options: ["bête", "diable", "gueuse", "bestiole"],
+        options: ["bête", "chose", "diable", "mistoufle"],
       },
     ],
     full: "OHHH, J'AI VU UNE GROSSE BÊTE !",
@@ -193,6 +216,8 @@ export const clozeData: Record<string, ClozeFixture> = {
   },
 
   // "Mais vous voyez bien que Jacquart, c'est mieux que Jacquouille ! ... Juvamine, bordel !"
+  // Review (2026-04): swapped `Hépatum` (digestif) for `Guronsan` to stay
+  // strictly in the "coup de fouet" complement family — same trap aim.
   "v1-q10": {
     quoteId: "v1-q10",
     intro: "Jacquart défend son nom",
@@ -202,7 +227,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "Juvamine",
-        options: ["Juvamine", "Doliprane", "Berocca", "Hépatum"],
+        options: ["Juvamine", "Doliprane", "Berocca", "Guronsan"],
       },
     ],
     full:
@@ -210,6 +235,9 @@ export const clozeData: Record<string, ClozeFixture> = {
   },
 
   // "Je ne suis point malade ni foldingue !"
+  // Review (2026-04): rewrote distractors — `saoulard` (ivrogne, sens trop
+  // décalé) and `carabosse` (féminin) éliminaient trop vite. Now: tous
+  // adjectifs masculins de folie/idiotie pour serrer la fausse piste.
   "v1-q12": {
     quoteId: "v1-q12",
     intro: "Godefroy proteste contre le diagnostic",
@@ -218,7 +246,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "foldingue",
-        options: ["foldingue", "godichon", "saoulard", "carabosse"],
+        options: ["foldingue", "godichon", "simplet", "dément"],
       },
     ],
     full: "JE NE SUIS POINT MALADE NI FOLDINGUE !",
@@ -272,6 +300,8 @@ export const clozeData: Record<string, ClozeFixture> = {
   },
 
   // "T'es un laideron, mais t'es bien bonne !"
+  // Review (2026-04): swapped `pouffiasse` (XXᵉ vulgaire) for `boudin`
+  // (médiéval-paillard) pour rester dans le registre cohérent.
   "v1-q18": {
     quoteId: "v1-q18",
     intro: "Jacquouille « complimente » Ginette",
@@ -280,23 +310,26 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "laideron",
-        options: ["laideron", "souillon", "drôlesse", "pouffiasse"],
+        options: ["laideron", "souillon", "drôlesse", "boudin"],
       },
     ],
     full: "T'ES UN LAIDERON, MAIS T'ES BIEN BONNE !",
   },
 
   // "J'ai vu un enchanteur ce tantôt..."
+  // Review (2026-04) + Gilles override: swapped blank from `enchanteur`
+  // (modernisable) to `pesteux` — l'argot médiéval est l'or à apprendre.
+  // La chute de la phrase porte la punchline.
   "v1-q23": {
     quoteId: "v1-q23",
     intro: "Jacquouille fait peur à Godefroy",
     who: "Jacquouille",
     template:
-      "J'ai vu un {0} ce tantôt, il m'a dit que si tu ne rentrais pas chez toi avant la pleine lune, tes entrailles allaient pourrir, et tu allais mourir comme un pesteux.",
+      "J'ai vu un enchanteur ce tantôt, il m'a dit que si tu ne rentrais pas chez toi avant la pleine lune, tes entrailles allaient pourrir, et tu allais mourir comme un {0}.",
     blanks: [
       {
-        answer: "enchanteur",
-        options: ["enchanteur", "sorcier", "devin", "mage"],
+        answer: "pesteux",
+        options: ["pesteux", "lépreux", "galeux", "teigneux"],
       },
     ],
     full:
@@ -304,6 +337,8 @@ export const clozeData: Record<string, ClozeFixture> = {
   },
 
   // "Je ne suis pas une mule, mille quenouilles !"
+  // Review (2026-04): rewrote — `gamelles` et `espadrilles` cassaient le
+  // médiéval. Now: jurons "mille X" crédibles dans la veine fantaisiste.
   "v1-q24": {
     quoteId: "v1-q24",
     intro: "Jacquouille refuse de porter",
@@ -312,7 +347,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "quenouilles",
-        options: ["quenouilles", "ribambelles", "gamelles", "espadrilles"],
+        options: ["quenouilles", "marmottes", "tonnerres", "sabots"],
       },
     ],
     full: "JE NE SUIS PAS UNE MULE, MILLE QUENOUILLES !",
@@ -338,6 +373,8 @@ export const clozeData: Record<string, ClozeFixture> = {
   },
 
   // "Arrêtez votre chariotte ! Messire veut glairer !"
+  // Review (2026-04): swapped pour rester dans l'argot corporel
+  // médiéval-paillard (drainer trop moderne, chevaucher trop éloigné).
   "v2-q02": {
     quoteId: "v2-q02",
     intro: "Pause pipi en chariotte",
@@ -346,7 +383,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "glairer",
-        options: ["glairer", "godonner", "drainer", "chevaucher"],
+        options: ["glairer", "godonner", "pissoter", "vidanger"],
       },
     ],
     full: "ARRÊTEZ VOTRE CHARIOTTE ! MESSIRE VEUT GLAIRER !",
@@ -368,6 +405,8 @@ export const clozeData: Record<string, ClozeFixture> = {
   },
 
   // "C'est un meuuuh de vache ! Vous n'êtes quand même pas contre les vaches !?"
+  // Review (2026-04): drop `groinnnk` (porc) qui casse le « de vache ».
+  // Garde des cris bovins/herbivores étirés.
   "v2-q08": {
     quoteId: "v2-q08",
     intro: "Jacquouille imite une vache",
@@ -377,7 +416,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "meuuuh",
-        options: ["meuuuh", "beuuuh", "muuuhg", "groinnnk"],
+        options: ["meuuuh", "beuuuh", "mouuuh", "bêêêh"],
       },
     ],
     full:
@@ -431,7 +470,9 @@ export const clozeData: Record<string, ClozeFixture> = {
   },
 
   // "Je vous préviens, ... Sylvain Wilbo, et y en a qui vont twister !"
-  // Already in cloze-fixtures.ts; copied verbatim.
+  // Review (2026-04): rewrote — `glairer`/`godonner` étaient l'argot
+  // Jacquouille, hors-registre Jacquart-bourgeois. Now: verbes de
+  // souffrance/mouvement bourgeois.
   "v2-q22": {
     quoteId: "v2-q22",
     intro: "Jacquart menace, version longue",
@@ -441,7 +482,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "twister",
-        options: ["twister", "glairer", "godonner", "sangloter"],
+        options: ["twister", "valser", "trembler", "sangloter"],
       },
     ],
     full:
@@ -510,6 +551,8 @@ export const clozeData: Record<string, ClozeFixture> = {
   },
 
   // "Messire, messire ! J'ai trouvé le remède contre le pourrissement... LA PÂTE À DENT !"
+  // Review (2026-04): swapped `POIX` (résine, sens éloigné) et `MOELLE`
+  // pour des substances "remède" plus crédibles à mâcher.
   "v2-q39": {
     quoteId: "v2-q39",
     intro: "Découverte du dentifrice",
@@ -519,7 +562,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "PÂTE",
-        options: ["PÂTE", "POIX", "BAVE", "MOELLE"],
+        options: ["PÂTE", "BAVE", "POUDRE", "GRAISSE"],
       },
     ],
     full:
@@ -559,6 +602,8 @@ export const clozeData: Record<string, ClozeFixture> = {
   // ─── LA RÉVOLUTION (10) ──────────────────────────────────────────
 
   // "Que trépasse si je faiblis !" — already in cloze-fixtures.ts.
+  // Review (2026-04): swapped `défaille` qui faisait écho à `faiblis`
+  // (redondance détectable). `expire` reste dans le subjonctif/mort.
   "v3-q01": {
     quoteId: "v3-q01",
     intro: "Godefroy jure son serment",
@@ -567,7 +612,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "trépasse",
-        options: ["trépasse", "périsse", "succombe", "défaille"],
+        options: ["trépasse", "périsse", "succombe", "expire"],
       },
     ],
     full: "QUE TRÉPASSE SI JE FAIBLIS !",
@@ -604,6 +649,8 @@ export const clozeData: Record<string, ClozeFixture> = {
   },
 
   // "Diiiiingueu !" — single word emerveillement.
+  // Review (2026-04): swapped pour rester dans les étirements vocaux
+  // proches du « dingue » étiré (Dindindon/Dingadong étaient des cloches).
   "v3-q05": {
     quoteId: "v3-q05",
     intro: "Émerveillement de Jacquouille",
@@ -612,7 +659,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "Diiiiingueu",
-        options: ["Diiiiingueu", "Diaaable", "Dindindon", "Dingadong"],
+        options: ["Diiiiingueu", "Diaaable", "Dingoooo", "Diinnnggg"],
       },
     ],
     full: "DIIIIINGUEU !",
@@ -620,6 +667,8 @@ export const clozeData: Record<string, ClozeFixture> = {
 
   // "Jour ! ... Nuit !" — toggle joke. Blank "Jour" so user has to
   // remember the order (Nuit gives the right cue).
+  // Review (2026-04): swapped `Soir` (chevauche sémantiquement avec Nuit)
+  // pour `Midi` — moments distincts de la journée.
   "v3-q06": {
     quoteId: "v3-q06",
     intro: "Jacquouille découvre l'interrupteur",
@@ -628,13 +677,15 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "Jour",
-        options: ["Jour", "Soir", "Aube", "Matin"],
+        options: ["Jour", "Aube", "Matin", "Midi"],
       },
     ],
     full: "JOUR ! ... NUIT !",
   },
 
   // "Il n'y a point Jour/Nuit, c'est nul !"
+  // Review (2026-04): swapped `fâcheux` (trop classique) pour `naze` —
+  // garde un argot moderne cohérent avec le « nul » Jacquouille-V3.
   "v3-q08": {
     quoteId: "v3-q08",
     intro: "Sans électricité, dépit total",
@@ -643,13 +694,15 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "nul",
-        options: ["nul", "fade", "morne", "fâcheux"],
+        options: ["nul", "naze", "fade", "morne"],
       },
     ],
     full: "IL N'Y A POINT JOUR/NUIT, C'EST NUL !",
   },
 
   // "Ils sont revenus, les malades !"
+  // Review (2026-04): swapped `diables` (médiéval-religieux décalé pour
+  // un Descendant moderne) pour `tarés` — argot moderne cohérent.
   "v3-q11": {
     quoteId: "v3-q11",
     intro: "Le retour des Visiteurs",
@@ -658,13 +711,15 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "malades",
-        options: ["malades", "diables", "bougres", "fadas"],
+        options: ["malades", "bougres", "fadas", "tarés"],
       },
     ],
     full: "ILS SONT REVENUS, LES MALADES !",
   },
 
   // "Je ne suis point une couille !" — wordplay on his own name.
+  // Review (2026-04): swapped `ouille` (interjection, pas substantif)
+  // pour `gargouille` — rime parfaite, substantif, registre paillard.
   "v3-q15": {
     quoteId: "v3-q15",
     intro: "Jacquouille s'indigne du diminutif",
@@ -673,7 +728,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "couille",
-        options: ["couille", "andouille", "nouille", "ouille"],
+        options: ["couille", "andouille", "nouille", "gargouille"],
       },
     ],
     full: "JE NE SUIS POINT UNE COUILLE !",
@@ -695,6 +750,8 @@ export const clozeData: Record<string, ClozeFixture> = {
   },
 
   // "Tiens, voilà du boudin !" — Légion Étrangère chant.
+  // Review (2026-04): swapped `fromage` (sortait de la charcuterie) pour
+  // `pâté` — strictement charcuterie.
   "v3-q17": {
     quoteId: "v3-q17",
     intro: "Jacquouille entonne le chant",
@@ -703,10 +760,891 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "boudin",
-        options: ["boudin", "saucisson", "fromage", "cervelas"],
+        options: ["boudin", "saucisson", "cervelas", "pâté"],
       },
     ],
     full: "TIENS, VOILÀ DU BOUDIN !",
+  },
+
+  // ────────────────────────────────────────────────────────────────
+  //                    WAVE 4d EXPANSION (2026-04)
+  //  55 entries promus de quote-candidates.ts. Gilles override appliqué
+  //  où le blanc plain d'origine masquait un mot médiéval/inventé plus
+  //  juteux (v1-q26 → blanc « à foison », v1-q27 → « épousailles »,
+  //  v2-q50 → « chariotte », v2-q60 → « Mortebleu », v3-q20 → « aristos »).
+  // ────────────────────────────────────────────────────────────────
+
+  // ─── VISITEURS I — promotions ────────────────────────────────────
+
+  // "Du vin, servante, que j'pisse à foison !"
+  // Override: blank `à foison` (médiéval) plutôt que `pisse` (plain).
+  "v1-q26": {
+    quoteId: "v1-q26",
+    intro: "Godefroy réclame à boire à sa façon",
+    who: "Godefroy",
+    template: "Du vin, servante, que j'pisse {0} !",
+    blanks: [
+      {
+        answer: "à foison",
+        options: ["à foison", "à plaisir", "à plein", "à profusion"],
+      },
+    ],
+    full: "DU VIN, SERVANTE, QUE J'PISSE À FOISON !",
+  },
+
+  // "Père, vous aviez juré pour mes épousailles de ne point roter au dîner."
+  // Override: blank `épousailles` (médiéval rare) plutôt que `roter`.
+  "v1-q27": {
+    quoteId: "v1-q27",
+    intro: "Frenegonde reproche médiévale au père",
+    who: "Frenegonde",
+    template: "Père, vous aviez juré pour mes {0} de ne point roter au dîner.",
+    blanks: [
+      {
+        answer: "épousailles",
+        options: ["épousailles", "noces", "fiançailles", "accordailles"],
+      },
+    ],
+    full:
+      "PÈRE, VOUS AVIEZ JURÉ POUR MES ÉPOUSAILLES DE NE POINT ROTER AU DÎNER.",
+  },
+
+  // "Est-ce que vous auriez un pola ? Un Polaroïd Jacques !"
+  "v1-q28": {
+    quoteId: "v1-q28",
+    intro: "Béatrice cherche un appareil photo",
+    who: "Béatrice",
+    template: "Est-ce que vous auriez un pola ? Un {0} Jacques !",
+    blanks: [
+      {
+        answer: "Polaroïd",
+        options: ["Polaroïd", "Pilroïd", "Polabro", "Polaback"],
+      },
+    ],
+    full: "EST-CE QUE VOUS AURIEZ UN POLA ? UN POLAROÏD JACQUES !",
+  },
+
+  // "Ma fillotte ! Que fait ton mari cul nu devant cette femme, elle lui frotte le fessard !"
+  "v1-q29": {
+    quoteId: "v1-q29",
+    intro: "Godefroy choqué par un examen médical",
+    who: "Godefroy",
+    template:
+      "Ma fillotte ! Que fait ton mari cul nu devant cette femme, elle lui frotte le {0} !",
+    blanks: [
+      {
+        answer: "fessard",
+        options: ["fessard", "croupion", "popotin", "derrière"],
+      },
+    ],
+    full:
+      "MA FILLOTTE ! QUE FAIT TON MARI CUL NU DEVANT CETTE FEMME, ELLE LUI FROTTE LE FESSARD !",
+  },
+
+  // "Ma mère avait pour nom Gwendoline, elle est morte dévorée par les loups…"
+  "v1-q30": {
+    quoteId: "v1-q30",
+    intro: "Backstory tragique de Jacquouille",
+    who: "Jacquouille",
+    template:
+      "Ma mère avait pour nom Gwendoline, elle est morte dévorée par les {0}…",
+    blanks: [
+      {
+        answer: "loups",
+        options: ["loups", "ours", "corbeaux", "pesteux"],
+      },
+    ],
+    full:
+      "MA MÈRE AVAIT POUR NOM GWENDOLINE, ELLE EST MORTE DÉVORÉE PAR LES LOUPS…",
+  },
+
+  // "Mais monsieur Ouille, pas avec votre poncho !"
+  "v1-q31": {
+    quoteId: "v1-q31",
+    intro: "Béatrice à Jacquouille en costume",
+    who: "Béatrice",
+    template: "Mais monsieur Ouille, pas avec votre {0} !",
+    blanks: [
+      {
+        answer: "poncho",
+        options: ["poncho", "caleçon", "manteau", "pourpoint"],
+      },
+    ],
+    full: "MAIS MONSIEUR OUILLE, PAS AVEC VOTRE PONCHO !",
+  },
+
+  // "Ah, c'était beaucoup plus accueillant autrefois — on faisait brûler des arbres entiers !"
+  "v1-q32": {
+    quoteId: "v1-q32",
+    intro: "Godefroy nostalgique du Moyen Âge",
+    who: "Godefroy",
+    template:
+      "Ah, c'était beaucoup plus accueillant autrefois — on faisait brûler des {0} entiers !",
+    blanks: [
+      {
+        answer: "arbres",
+        options: ["arbres", "bûchers", "troncs", "chênes"],
+      },
+    ],
+    full:
+      "AH, C'ÉTAIT BEAUCOUP PLUS ACCUEILLANT AUTREFOIS — ON FAISAIT BRÛLER DES ARBRES ENTIERS !",
+  },
+
+  // "Quelle infamie ! Où sont passées la nature et les forêts ? Tout est laid !"
+  "v1-q33": {
+    quoteId: "v1-q33",
+    intro: "Godefroy face à la modernité",
+    who: "Godefroy",
+    template:
+      "Quelle {0} ! Où sont passées la nature et les forêts ? Tout est laid !",
+    blanks: [
+      {
+        answer: "infamie",
+        options: ["infamie", "vilenie", "tristesse", "traîtrise"],
+      },
+    ],
+    full:
+      "QUELLE INFAMIE ! OÙ SONT PASSÉES LA NATURE ET LES FORÊTS ? TOUT EST LAID !",
+  },
+
+  // "Quelle infamie, mon Jacquouille, les vilains ne payent plus les impôts, ni la taille et les corvées !"
+  "v1-q34": {
+    quoteId: "v1-q34",
+    intro: "Godefroy lamente la fin du féodalisme",
+    who: "Godefroy",
+    template:
+      "Quelle infamie, mon Jacquouille, les vilains ne payent plus les impôts, ni la {0} et les corvées !",
+    blanks: [
+      {
+        answer: "taille",
+        options: ["taille", "dîme", "gabelle", "redevance"],
+      },
+    ],
+    full:
+      "QUELLE INFAMIE, MON JACQUOUILLE, LES VILAINS NE PAYENT PLUS LES IMPÔTS, NI LA TAILLE ET LES CORVÉES !",
+  },
+
+  // "J'emmène pas la clocharde ! Ma voiture c'est pas l'arche de Noé !"
+  "v1-q35": {
+    quoteId: "v1-q35",
+    intro: "Jean-Pierre refuse Ginette",
+    who: "Descendant",
+    template:
+      "J'emmène pas la clocharde ! Ma voiture c'est pas l'{0} de Noé !",
+    blanks: [
+      {
+        answer: "arche",
+        options: ["arche", "bateau", "radeau", "tente"],
+      },
+    ],
+    full:
+      "J'EMMÈNE PAS LA CLOCHARDE ! MA VOITURE C'EST PAS L'ARCHE DE NOÉ !",
+  },
+
+  // "Elle peut transformer une armée en vomi de crapaud..."
+  "v1-q36": {
+    quoteId: "v1-q36",
+    intro: "Jacquouille décrit la sorcière",
+    who: "Jacquouille",
+    template:
+      "Elle peut transformer une armée en vomi de {0}. On dit que si elle vous touche, des pustules vous jaillissent du corps !",
+    blanks: [
+      {
+        answer: "crapaud",
+        options: ["crapaud", "corbeau", "serpent", "goret"],
+      },
+    ],
+    full:
+      "ELLE PEUT TRANSFORMER UNE ARMÉE EN VOMI DE CRAPAUD. ON DIT QUE SI ELLE VOUS TOUCHE, DES PUSTULES VOUS JAILLISSENT DU CORPS !",
+  },
+
+  // "Bourse molle !"
+  "v1-q37": {
+    quoteId: "v1-q37",
+    intro: "Juron paillard de Jacquouille",
+    who: "Jacquouille",
+    template: "Bourse {0} !",
+    blanks: [
+      {
+        answer: "molle",
+        options: ["molle", "vide", "plate", "tendre"],
+      },
+    ],
+    full: "BOURSE MOLLE !",
+  },
+
+  // "Quand tu te mouches, t'as pas l'impression de serrer la main à un vieil ami ?"
+  "v1-q38": {
+    quoteId: "v1-q38",
+    intro: "Ginette face à Jacquouille morveux",
+    who: "Dame Ginette",
+    template:
+      "Quand tu te {0}, t'as pas l'impression de serrer la main à un vieil ami ?",
+    blanks: [
+      {
+        answer: "mouches",
+        options: ["mouches", "grattes", "cures", "lèves"],
+      },
+    ],
+    full:
+      "QUAND TU TE MOUCHES, T'AS PAS L'IMPRESSION DE SERRER LA MAIN À UN VIEIL AMI ?",
+  },
+
+  // "Dame Frénégonde ! C'est ma maîtresse !"
+  "v1-q39": {
+    quoteId: "v1-q39",
+    intro: "Godefroy reconnaît Béatrice/Frenegonde",
+    who: "Godefroy",
+    template: "Dame Frénégonde ! C'est ma {0} !",
+    blanks: [
+      {
+        answer: "maîtresse",
+        options: ["maîtresse", "fiancée", "promise", "dulcinée"],
+      },
+    ],
+    full: "DAME FRÉNÉGONDE ! C'EST MA MAÎTRESSE !",
+  },
+
+  // "Quelle jouissance de se retrouver avec corps de pucelle !"
+  "v1-q40": {
+    quoteId: "v1-q40",
+    intro: "Frenegonde rajeunie",
+    who: "Frenegonde",
+    template: "Quelle jouissance de se retrouver avec corps de {0} !",
+    blanks: [
+      {
+        answer: "pucelle",
+        options: ["pucelle", "vierge", "donzelle", "gueuse"],
+      },
+    ],
+    full: "QUELLE JOUISSANCE DE SE RETROUVER AVEC CORPS DE PUCELLE !",
+  },
+
+  // "Mais tu es mon fiot, je suis fière de ton réussissement !"
+  // `réussissement` est un néologisme du film — exactement le type de mot
+  // que Gilles veut blanker (override).
+  "v1-q41": {
+    quoteId: "v1-q41",
+    intro: "Béatrice console son fils",
+    who: "Béatrice",
+    template: "Mais tu es mon fiot, je suis fière de ton {0} !",
+    blanks: [
+      {
+        answer: "réussissement",
+        options: [
+          "réussissement",
+          "aboutissement",
+          "accomplissement",
+          "parachèvement",
+        ],
+      },
+    ],
+    full:
+      "MAIS TU ES MON FIOT, JE SUIS FIÈRE DE TON RÉUSSISSEMENT !",
+  },
+
+  // "Ah non messire, j'ai pris un bain y a deux mois !"
+  "v1-q42": {
+    quoteId: "v1-q42",
+    intro: "Hygiène médiévale de Jacquouille",
+    who: "Jacquouille",
+    template: "Ah non messire, j'ai pris un {0} y a deux mois !",
+    blanks: [
+      {
+        answer: "bain",
+        options: ["bain", "lavement", "rinçage", "trempage"],
+      },
+    ],
+    full: "AH NON MESSIRE, J'AI PRIS UN BAIN Y A DEUX MOIS !",
+  },
+
+  // "T'as pas vu ton pif ?"
+  "v1-q43": {
+    quoteId: "v1-q43",
+    intro: "Ginette riposte à Jacquouille",
+    who: "Dame Ginette",
+    template: "T'as pas vu ton {0} ?",
+    blanks: [
+      {
+        answer: "pif",
+        options: ["pif", "nez", "groin", "tarin"],
+      },
+    ],
+    full: "T'AS PAS VU TON PIF ?",
+  },
+
+  // "Pas touche, eh mon couillon !"
+  "v1-q44": {
+    quoteId: "v1-q44",
+    intro: "Ginette repousse Jacquouille",
+    who: "Dame Ginette",
+    template: "Pas touche, eh mon {0} !",
+    blanks: [
+      {
+        answer: "couillon",
+        options: ["couillon", "bougre", "gredin", "nigaud"],
+      },
+    ],
+    full: "PAS TOUCHE, EH MON COUILLON !",
+  },
+
+  // "Lâche-moi, ordure ! Je suis accidentée du travail à 60 % !"
+  "v1-q45": {
+    quoteId: "v1-q45",
+    intro: "Ginette en colère",
+    who: "Dame Ginette",
+    template: "Lâche-moi, ordure ! Je suis {0} du travail à 60 % !",
+    blanks: [
+      {
+        answer: "accidentée",
+        options: ["accidentée", "invalide", "pensionnée", "traumatisée"],
+      },
+    ],
+    full: "LÂCHE-MOI, ORDURE ! JE SUIS ACCIDENTÉE DU TRAVAIL À 60 % !",
+  },
+
+  // "Quel bon sens, ce Robespierre !"
+  "v1-q46": {
+    quoteId: "v1-q46",
+    intro: "Godefroy approuve la Révolution",
+    who: "Godefroy",
+    template: "Quel bon sens, ce {0} !",
+    blanks: [
+      {
+        answer: "Robespierre",
+        options: ["Robespierre", "Danton", "Marat", "Saint-Just"],
+      },
+    ],
+    full: "QUEL BON SENS, CE ROBESPIERRE !",
+  },
+
+  // "Mais lâchez-moi, sale nazi !"
+  "v1-q47": {
+    quoteId: "v1-q47",
+    intro: "Jacquart pète un câble",
+    who: "Jacquart",
+    template: "Mais lâchez-moi, sale {0} !",
+    blanks: [
+      {
+        answer: "nazi",
+        options: ["nazi", "fasciste", "bouseux", "voyou"],
+      },
+    ],
+    full: "MAIS LÂCHEZ-MOI, SALE NAZI !",
+  },
+
+  // "Fieffé menteur ! Si tu es fier de ta famille, pourquoi ne portes-tu pas ton vrai nom ?"
+  "v1-q48": {
+    quoteId: "v1-q48",
+    intro: "Godefroy démasque Jacquart",
+    who: "Godefroy",
+    template:
+      "{0} menteur ! Si tu es fier de ta famille, pourquoi ne portes-tu pas ton vrai nom ?",
+    blanks: [
+      {
+        answer: "Fieffé",
+        options: ["Fieffé", "Franc", "Vil", "Parfait"],
+      },
+    ],
+    full:
+      "FIEFFÉ MENTEUR ! SI TU ES FIER DE TA FAMILLE, POURQUOI NE PORTES-TU PAS TON VRAI NOM ?",
+  },
+
+  // "Vous vous planquiez dans la cheminée mais pourquoi ?"
+  "v1-q49": {
+    quoteId: "v1-q49",
+    intro: "Jacquart découvre les visiteurs",
+    who: "Jacquart",
+    template: "Vous vous {0} dans la cheminée mais pourquoi ?",
+    blanks: [
+      {
+        answer: "planquiez",
+        options: ["planquiez", "cachiez", "terriez", "tapissiez"],
+      },
+    ],
+    full: "VOUS VOUS PLANQUIEZ DANS LA CHEMINÉE MAIS POURQUOI ?",
+  },
+
+  // "Ne vous plaignez pas, si vous voyiez ce qu'ils ont fait pour la rocade..."
+  "v1-q50": {
+    quoteId: "v1-q50",
+    intro: "Jean-Pierre face à Godefroy",
+    who: "Descendant",
+    template:
+      "Ne vous plaignez pas, si vous voyiez ce qu'ils ont fait pour la {0}...",
+    blanks: [
+      {
+        answer: "rocade",
+        options: ["rocade", "bretelle", "nationale", "déviation"],
+      },
+    ],
+    full:
+      "NE VOUS PLAIGNEZ PAS, SI VOUS VOYIEZ CE QU'ILS ONT FAIT POUR LA ROCADE...",
+  },
+
+  // "Okay ?" — LE tic de Béatrice. Single word fixture.
+  "v1-q51": {
+    quoteId: "v1-q51",
+    intro: "Le tic de langage de Béatrice",
+    who: "Béatrice",
+    template: "{0} ?",
+    blanks: [
+      {
+        answer: "Okay",
+        options: ["Okay", "D'accord", "Compris", "Voilà"],
+      },
+    ],
+    full: "OKAY ?",
+  },
+
+  // "Mon cousin ! Mon cousin Hub !"
+  "v1-q52": {
+    quoteId: "v1-q52",
+    intro: "Béatrice reconnaît Godefroy comme cousin Hubert",
+    who: "Béatrice",
+    template: "Mon cousin ! Mon cousin {0} !",
+    blanks: [
+      {
+        answer: "Hub",
+        options: ["Hub", "Bert", "Henri", "Hugues"],
+      },
+    ],
+    full: "MON COUSIN ! MON COUSIN HUB !",
+  },
+
+  // "Allez-y mon brave, dégagez la voie !"
+  "v1-q53": {
+    quoteId: "v1-q53",
+    intro: "Godefroy aux gendarmes",
+    who: "Godefroy",
+    template: "Allez-y mon {0}, dégagez la voie !",
+    blanks: [
+      {
+        answer: "brave",
+        options: ["brave", "bougre", "compère", "vassal"],
+      },
+    ],
+    full: "ALLEZ-Y MON BRAVE, DÉGAGEZ LA VOIE !",
+  },
+
+  // "Halte-là, manants !"
+  "v1-q54": {
+    quoteId: "v1-q54",
+    intro: "Cri de chevalier",
+    who: "Godefroy",
+    template: "Halte-là, {0} !",
+    blanks: [
+      {
+        answer: "manants",
+        options: ["manants", "vilains", "gueux", "faquins"],
+      },
+    ],
+    full: "HALTE-LÀ, MANANTS !",
+  },
+
+  // "Je m'en vais te bouter aux enfers, démon !"
+  "v1-q55": {
+    quoteId: "v1-q55",
+    intro: "Godefroy menace",
+    who: "Godefroy",
+    template: "Je m'en vais te {0} aux enfers, démon !",
+    blanks: [
+      {
+        answer: "bouter",
+        options: ["bouter", "pousser", "chasser", "jeter"],
+      },
+    ],
+    full: "JE M'EN VAIS TE BOUTER AUX ENFERS, DÉMON !",
+  },
+
+  // "Par mon aïeul, c'est diablerie !"
+  "v1-q56": {
+    quoteId: "v1-q56",
+    intro: "Godefroy face au modernisme",
+    who: "Godefroy",
+    template: "Par mon aïeul, c'est {0} !",
+    blanks: [
+      {
+        answer: "diablerie",
+        options: ["diablerie", "sorcellerie", "magie", "forfaiture"],
+      },
+    ],
+    full: "PAR MON AÏEUL, C'EST DIABLERIE !",
+  },
+
+  // "Sire, j'ai grand-faim et grand-soif !"
+  "v1-q57": {
+    quoteId: "v1-q57",
+    intro: "Plainte récurrente de Jacquouille",
+    who: "Jacquouille",
+    template: "Sire, j'ai {0} et grand-soif !",
+    blanks: [
+      {
+        answer: "grand-faim",
+        options: ["grand-faim", "grand-peine", "grand-froid", "grand-rage"],
+      },
+    ],
+    full: "SIRE, J'AI GRAND-FAIM ET GRAND-SOIF !",
+  },
+
+  // "Allez, le Beau, viens bouffer !"
+  "v1-q58": {
+    quoteId: "v1-q58",
+    intro: "Ginette à Jacquouille au taudis",
+    who: "Dame Ginette",
+    template: "Allez, le Beau, viens {0} !",
+    blanks: [
+      {
+        answer: "bouffer",
+        options: ["bouffer", "becqueter", "tâter", "croûter"],
+      },
+    ],
+    full: "ALLEZ, LE BEAU, VIENS BOUFFER !",
+  },
+
+  // "Ouille, ouille, ouille !"
+  "v1-q59": {
+    quoteId: "v1-q59",
+    intro: "Cri caractéristique de douleur",
+    who: "Jacquouille",
+    template: "{0}, ouille, ouille !",
+    blanks: [
+      {
+        answer: "Ouille",
+        options: ["Ouille", "Aïe", "Oh", "Woua"],
+      },
+    ],
+    full: "OUILLE, OUILLE, OUILLE !",
+  },
+
+  // "Ohhhhh ! La pièce magique !"
+  "v1-q60": {
+    quoteId: "v1-q60",
+    intro: "Jacquouille devant la télé",
+    who: "Jacquouille",
+    template: "Ohhhhh ! La pièce {0} !",
+    blanks: [
+      {
+        answer: "magique",
+        options: ["magique", "enchantée", "démoniaque", "merveilleuse"],
+      },
+    ],
+    full: "OHHHHH ! LA PIÈCE MAGIQUE !",
+  },
+
+  // ─── COULOIRS DU TEMPS — promotions ──────────────────────────────
+
+  // "Allons en chariotte de feu, par les couloirs du temps !"
+  // Override: blank `chariotte` (déformation médiévale signature) plutôt
+  // que `feu` qui est plain.
+  "v2-q50": {
+    quoteId: "v2-q50",
+    intro: "Godefroy lance le voyage temporel",
+    who: "Godefroy",
+    template: "Allons en {0} de feu, par les couloirs du temps !",
+    blanks: [
+      {
+        answer: "chariotte",
+        options: ["chariotte", "charrette", "calèche", "carriole"],
+      },
+    ],
+    full: "ALLONS EN CHARIOTTE DE FEU, PAR LES COULOIRS DU TEMPS !",
+  },
+
+  // "Au galop, mon Jacquouille !"
+  "v2-q51": {
+    quoteId: "v2-q51",
+    intro: "Ordre récurrent de Godefroy",
+    who: "Godefroy",
+    template: "Au {0}, mon Jacquouille !",
+    blanks: [
+      {
+        answer: "galop",
+        options: ["galop", "trot", "pas", "train"],
+      },
+    ],
+    full: "AU GALOP, MON JACQUOUILLE !",
+  },
+
+  // "Mon descendant est devenu un beuf !"
+  // `beuf` = déformation médiévale signature, pure Gilles-territory.
+  "v2-q52": {
+    quoteId: "v2-q52",
+    intro: "Godefroy constate la transformation de Jacquart",
+    who: "Godefroy",
+    template: "Mon descendant est devenu un {0} !",
+    blanks: [
+      {
+        answer: "beuf",
+        options: ["beuf", "taureau", "âne", "cochon"],
+      },
+    ],
+    full: "MON DESCENDANT EST DEVENU UN BEUF !",
+  },
+
+  // "Ouïche !" — interjection signature.
+  "v2-q53": {
+    quoteId: "v2-q53",
+    intro: "Petit cri-juron caractéristique",
+    who: "Jacquouille",
+    template: "{0} !",
+    blanks: [
+      {
+        answer: "Ouïche",
+        options: ["Ouïche", "Ouille", "Ouhla", "Aïche"],
+      },
+    ],
+    full: "OUÏCHE !",
+  },
+
+  // "Le grimoire ! Le grimoire de Montmirail !"
+  // Le mot `grimoire` apparaît deux fois — on blanke `Montmirail` à la
+  // place pour éviter le spoiler ; rappel de la maison de Godefroy.
+  "v2-q54": {
+    quoteId: "v2-q54",
+    intro: "Godefroy retrouve le livre magique",
+    who: "Godefroy",
+    template: "Le grimoire ! Le grimoire de {0} !",
+    blanks: [
+      {
+        answer: "Montmirail",
+        options: ["Montmirail", "Montfaucon", "Apremont", "Papincourt"],
+      },
+    ],
+    full: "LE GRIMOIRE ! LE GRIMOIRE DE MONTMIRAIL !",
+  },
+
+  // "Sus aux Anglois !"
+  "v2-q55": {
+    quoteId: "v2-q55",
+    intro: "Cri de guerre médiéval anti-anglais",
+    who: "Godefroy",
+    template: "Sus aux {0} !",
+    blanks: [
+      {
+        answer: "Anglois",
+        options: ["Anglois", "Sarrasins", "gueux", "démons"],
+      },
+    ],
+    full: "SUS AUX ANGLOIS !",
+  },
+
+  // "Saperlipopette !" — juron Jacquart-suranné.
+  "v2-q56": {
+    quoteId: "v2-q56",
+    intro: "Juron Jacquart-suranné",
+    who: "Jacquart",
+    template: "{0} !",
+    blanks: [
+      {
+        answer: "Saperlipopette",
+        options: ["Saperlipopette", "Saperlotte", "Sacrebleu", "Sapristi"],
+      },
+    ],
+    full: "SAPERLIPOPETTE !",
+  },
+
+  // "Tu pues le bouc, Jacquouille !"
+  "v2-q57": {
+    quoteId: "v2-q57",
+    intro: "Godefroy reproche l'odeur",
+    who: "Godefroy",
+    template: "Tu pues le {0}, Jacquouille !",
+    blanks: [
+      {
+        answer: "bouc",
+        options: ["bouc", "goret", "chien", "fauve"],
+      },
+    ],
+    full: "TU PUES LE BOUC, JACQUOUILLE !",
+  },
+
+  // "Il faut que ça cesse, ce ramdam !"
+  "v2-q58": {
+    quoteId: "v2-q58",
+    intro: "Jacquart énervé par le bruit",
+    who: "Jacquart",
+    template: "Il faut que ça cesse, ce {0} !",
+    blanks: [
+      {
+        answer: "ramdam",
+        options: ["ramdam", "chambard", "boucan", "tintamarre"],
+      },
+    ],
+    full: "IL FAUT QUE ÇA CESSE, CE RAMDAM !",
+  },
+
+  // "Quelle ribambelle de cuistres !"
+  "v2-q59": {
+    quoteId: "v2-q59",
+    intro: "Godefroy face à un groupe",
+    who: "Godefroy",
+    template: "Quelle ribambelle de {0} !",
+    blanks: [
+      {
+        answer: "cuistres",
+        options: ["cuistres", "manants", "faquins", "bélîtres"],
+      },
+    ],
+    full: "QUELLE RIBAMBELLE DE CUISTRES !",
+  },
+
+  // "Mortebleu, ils ont tout chamboulé !"
+  // Override: blank `Mortebleu` (juron médiéval) plutôt que `chamboulé`.
+  "v2-q60": {
+    quoteId: "v2-q60",
+    intro: "Godefroy découvre les changements",
+    who: "Godefroy",
+    template: "{0}, ils ont tout chamboulé !",
+    blanks: [
+      {
+        answer: "Mortebleu",
+        options: ["Mortebleu", "Sangbleu", "Palsambleu", "Morbleu"],
+      },
+    ],
+    full: "MORTEBLEU, ILS ONT TOUT CHAMBOULÉ !",
+  },
+
+  // ─── LA RÉVOLUTION — promotions ──────────────────────────────────
+
+  // "Vive la République !"
+  "v3-q18": {
+    quoteId: "v3-q18",
+    intro: "Cri révolutionnaire",
+    who: "Descendant",
+    template: "Vive la {0} !",
+    blanks: [
+      {
+        answer: "République",
+        options: ["République", "Révolution", "Liberté", "Nation"],
+      },
+    ],
+    full: "VIVE LA RÉPUBLIQUE !",
+  },
+
+  // "Citoyen Jacquouille, citoyen !"
+  // `Citoyen/citoyen` apparaît deux fois — on blanke seulement la
+  // deuxième occurrence ; la première sert d'indice de capitalisation
+  // mais le user doit picker le mot exact.
+  "v3-q19": {
+    quoteId: "v3-q19",
+    intro: "Jacquouille adopte le langage révolutionnaire",
+    who: "Jacquouille",
+    template: "Citoyen Jacquouille, {0} !",
+    blanks: [
+      {
+        answer: "citoyen",
+        options: ["citoyen", "compère", "camarade", "frère"],
+      },
+    ],
+    full: "CITOYEN JACQUOUILLE, CITOYEN !",
+  },
+
+  // "À la lanterne, les aristos !"
+  // Override: blank `aristos` (déformation argotique) plutôt que `lanterne`.
+  "v3-q20": {
+    quoteId: "v3-q20",
+    intro: "Slogan révolutionnaire repris",
+    who: "Jacquouille",
+    template: "À la lanterne, les {0} !",
+    blanks: [
+      {
+        answer: "aristos",
+        options: ["aristos", "nobles", "comtes", "chevaliers"],
+      },
+    ],
+    full: "À LA LANTERNE, LES ARISTOS !",
+  },
+
+  // "Que mort s'ensuive !" — variante courte de la devise.
+  "v3-q21": {
+    quoteId: "v3-q21",
+    intro: "Variante courte de la devise",
+    who: "Godefroy",
+    template: "Que mort {0} !",
+    blanks: [
+      {
+        answer: "s'ensuive",
+        options: ["s'ensuive", "s'ensuit", "s'ensuivra", "s'ensuivit"],
+      },
+    ],
+    full: "QUE MORT S'ENSUIVE !",
+  },
+
+  // "C'est diabolique, ce machin !"
+  "v3-q22": {
+    quoteId: "v3-q22",
+    intro: "Godefroy face à la technologie",
+    who: "Godefroy",
+    template: "C'est diabolique, ce {0} !",
+    blanks: [
+      {
+        answer: "machin",
+        options: ["machin", "truc", "engin", "tarabust"],
+      },
+    ],
+    full: "C'EST DIABOLIQUE, CE MACHIN !",
+  },
+
+  // "Bordel de merdasse !"
+  "v3-q23": {
+    quoteId: "v3-q23",
+    intro: "Combo juron classique",
+    who: "Jacquouille",
+    template: "Bordel de {0} !",
+    blanks: [
+      {
+        answer: "merdasse",
+        options: ["merdasse", "pisse", "crotte", "chiasse"],
+      },
+    ],
+    full: "BORDEL DE MERDASSE !",
+  },
+
+  // "Liberté, égalité, fraternité, mortecouille !"
+  // `mortecouille` = juron médiéval inventé, pur Gilles.
+  "v3-q24": {
+    quoteId: "v3-q24",
+    intro: "Devise républicaine version Jacquouille",
+    who: "Jacquouille",
+    template: "Liberté, égalité, fraternité, {0} !",
+    blanks: [
+      {
+        answer: "mortecouille",
+        options: ["mortecouille", "mortebleu", "morbleu", "palsambleu"],
+      },
+    ],
+    full: "LIBERTÉ, ÉGALITÉ, FRATERNITÉ, MORTECOUILLE !",
+  },
+
+  // "Pousse-toi de là, manant !"
+  "v3-q25": {
+    quoteId: "v3-q25",
+    intro: "Ordre méprisant",
+    who: "Godefroy",
+    template: "Pousse-toi de là, {0} !",
+    blanks: [
+      {
+        answer: "manant",
+        options: ["manant", "vilain", "gueux", "faquin"],
+      },
+    ],
+    full: "POUSSE-TOI DE LÀ, MANANT !",
+  },
+
+  // "Crénom !"
+  "v3-q26": {
+    quoteId: "v3-q26",
+    intro: "Juron médiéval-classique",
+    who: "Godefroy",
+    template: "{0} !",
+    blanks: [
+      {
+        answer: "Crénom",
+        options: ["Crénom", "Crédieu", "Sapristi", "Sacrebleu"],
+      },
+    ],
+    full: "CRÉNOM !",
   },
 };
 
