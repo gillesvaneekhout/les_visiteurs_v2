@@ -1,0 +1,247 @@
+/* ─── Le Grimoire de Montmirail — global styles ───────────────────
+   Lifted from design_handoff_grimoire/prototype/grimoire.css.
+   Tokens duplicated as CSS variables AND in tailwind.config.ts so that
+   - utility classes (bg-gr-coal) work for Tailwind composition
+   - hand-rolled component CSS can use var(--gr-coal) for gradients
+   ────────────────────────────────────────────────────────────────── */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Sunset DS primitives */
+  --ic-orange: #ff5b00;
+  --ic-purple: #5440cc;
+  --ic-cream: #fff6d9;
+  --ic-gold: #ffcf00;
+  --ic-amber: #ffad0b;
+
+  /* Grimoire palette — candle-lit night, aged vellum */
+  --gr-ink: #0e0a07;
+  --gr-ink-2: #1a130c;
+  --gr-ink-3: #261b12;
+  --gr-coal: #14100b;
+  --gr-leather: #2b1d11;
+  --gr-leather-2: #3a2818;
+  --gr-vellum: #e8d7a6;
+  --gr-vellum-2: #d8c285;
+  --gr-vellum-3: #c4a867;
+  --gr-vellum-dim: #b89a55;
+  --gr-gold: #e9b949;
+  --gr-gold-bright: #ffd66b;
+  --gr-gold-deep: #8c6418;
+  --gr-blood: #8c2a1b;
+  --gr-blood-bright: #c8392a;
+  --gr-moss: #6b7a2a;
+  --gr-moss-bright: #9cae3d;
+  --gr-violet: #5440cc;
+  --gr-violet-2: #7458e8;
+  --gr-flame: #ff7a11;
+
+  /* Type stacks — actual font-family vars get set by next/font in layout.tsx */
+  /* Default fallbacks here so anything that loads before fonts is sane */
+  --font-display: "Telefon", Georgia, serif;
+  --font-ui: "Figtree", system-ui, -apple-system, sans-serif;
+}
+
+/* App is dark-only and French-only. No prefers-color-scheme handling. */
+html,
+body {
+  background: var(--gr-coal);
+  color: var(--gr-vellum);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@layer components {
+  /* ── Texture utilities (no images, all CSS gradients) ── */
+  .tx-vellum {
+    background-color: var(--gr-vellum);
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(140, 100, 24, 0.16), transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(140, 100, 24, 0.18), transparent 55%),
+      radial-gradient(ellipse at 50% 60%, rgba(80, 50, 10, 0.1), transparent 60%),
+      radial-gradient(circle at 12% 70%, rgba(80, 50, 10, 0.12) 0px, transparent 3px),
+      radial-gradient(circle at 70% 22%, rgba(80, 50, 10, 0.1) 0px, transparent 4px);
+  }
+  .tx-parchment {
+    background-color: #f1dfab;
+    background-image:
+      radial-gradient(ellipse at 30% 0%, rgba(140, 100, 24, 0.1), transparent 60%),
+      radial-gradient(ellipse at 100% 100%, rgba(140, 100, 24, 0.18), transparent 60%);
+  }
+  .tx-leather {
+    background-color: var(--gr-leather);
+    background-image:
+      radial-gradient(ellipse at 30% 20%, rgba(255, 207, 0, 0.05), transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(0, 0, 0, 0.4), transparent 60%);
+  }
+  .tx-night {
+    background-color: var(--gr-coal);
+    background-image:
+      radial-gradient(ellipse 60% 50% at 50% 28%, rgba(233, 185, 73, 0.16), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 50% 90%, rgba(84, 64, 204, 0.12), transparent 70%),
+      radial-gradient(circle at 12% 12%, rgba(255, 214, 107, 0.04) 0, transparent 1.5px),
+      radial-gradient(circle at 80% 30%, rgba(255, 214, 107, 0.03) 0, transparent 1.2px),
+      radial-gradient(circle at 30% 80%, rgba(255, 214, 107, 0.04) 0, transparent 1.6px);
+  }
+
+  /* ── Gold-leaf border ── */
+  .gold-edge {
+    border: 1px solid var(--gr-gold-deep);
+    box-shadow:
+      inset 0 0 0 1px rgba(233, 185, 73, 0.4),
+      inset 0 0 24px rgba(0, 0, 0, 0.3),
+      0 1px 0 rgba(0, 0, 0, 0.4);
+  }
+
+  /* ── Illuminated capital — drop cap ── */
+  .dropcap::first-letter {
+    font-family: var(--font-display);
+    font-weight: 900;
+    float: left;
+    font-size: 56px;
+    line-height: 0.85;
+    margin: 4px 8px -2px 0;
+    color: var(--gr-blood);
+    text-shadow: 0 0 1px var(--gr-gold);
+  }
+
+  /* ── Wax seal (CSS-only) ── */
+  .wax-seal {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #c8392a 0%, #8c2a1b 60%, #5c1b11 100%);
+    box-shadow:
+      inset -4px -4px 8px rgba(0, 0, 0, 0.4),
+      inset 3px 3px 6px rgba(255, 180, 160, 0.2),
+      0 2px 4px rgba(0, 0, 0, 0.5);
+    display: grid;
+    place-items: center;
+    color: rgba(255, 220, 200, 0.7);
+    font-family: var(--font-display);
+    font-weight: 900;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+  }
+
+  /* ── Subtle paper grain on dark surfaces ── */
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 7% 30%, rgba(255, 255, 255, 0.03) 0, transparent 2px),
+      radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.02) 0, transparent 2px),
+      radial-gradient(circle at 60% 20%, rgba(0, 0, 0, 0.06) 0, transparent 2px);
+    background-size:
+      6px 6px,
+      8px 8px,
+      5px 5px;
+    mix-blend-mode: overlay;
+    opacity: 0.6;
+  }
+
+  /* ── Type helpers ── */
+  .t-quote {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  .t-rune {
+    font-family: var(--font-display);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .t-ui {
+    font-family: var(--font-ui);
+  }
+
+  /* ── Buttons — flat ink-on-parchment, no gradient skeuomorphism ── */
+  .btn-gold {
+    font-family: var(--font-display);
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    background: #e9b949;
+    color: #1a1208;
+    border: none;
+    padding: 15px 20px;
+    border-radius: 2px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      0 1px 0 rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+    font-size: 12.5px;
+    transition:
+      background 120ms,
+      transform 80ms,
+      box-shadow 120ms;
+    position: relative;
+  }
+  .btn-gold:hover {
+    background: #ffd66b;
+  }
+  .btn-gold:active {
+    transform: translateY(1px);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+    background: #c99d2e;
+  }
+  .btn-gold:disabled {
+    background: #3a2e18;
+    color: #6e5e3a;
+    box-shadow: inset 0 0 0 1px rgba(232, 215, 166, 0.1);
+    cursor: not-allowed;
+  }
+
+  /* ── Outline / secondary ── */
+  .btn-ghost {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--gr-vellum-2);
+    border: 1px solid rgba(232, 215, 166, 0.28);
+    padding: 14px 18px;
+    border-radius: 2px;
+    cursor: pointer;
+    font-size: 12px;
+    transition:
+      background 120ms,
+      border-color 120ms,
+      color 120ms;
+  }
+  .btn-ghost:hover {
+    background: rgba(232, 215, 166, 0.06);
+    border-color: var(--gr-vellum-2);
+    color: #ffd66b;
+  }
+
+  /* ── Scrollbar hide ── */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  /* ── SVG icon stroke default ── */
+  .icon-stroke {
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
