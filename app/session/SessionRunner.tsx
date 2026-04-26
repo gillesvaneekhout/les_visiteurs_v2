@@ -32,6 +32,7 @@ import {
   selectIsDone,
   useSessionStore,
 } from "@/lib/stores/session-store";
+import { useVoicePrefSync } from "@/lib/audio/useVoicePrefSync";
 import { ExCloze } from "./exercises/ExCloze";
 import { ExFragment } from "./exercises/ExFragment";
 import { ExHalfPlusWho } from "./exercises/ExHalfPlusWho";
@@ -42,6 +43,12 @@ import { Verdict } from "./Verdict";
 export function SessionRunner() {
   const router = useRouter();
   const { data: ration, isLoading } = useRationToday();
+
+  // Wave 4c: keep the audio player's voice_pref aligned with the
+  // user's profile. Mounted here at the top of the session shell so
+  // every audio call inside the loop (Verdict drawer, ExFragment
+  // listen button, Outro voice line) honours the setting.
+  useVoicePrefSync();
 
   // Pull the entire session state — small, doesn't matter to memo here.
   const begin = useSessionStore((s) => s.begin);
@@ -168,6 +175,11 @@ export function SessionRunner() {
             ok={verdict.ok}
             target={verdict.target}
             lecture={verdict.lecture}
+            // Pass the current quote so Verdict can autoplay the
+            // original-film clip on success (Wave 4c). Wave 1b kept
+            // this implicit; Wave 4c needs the explicit ID to look up
+            // audio-urls. Falls back to no-audio when not provided.
+            quoteId={currentQuoteId}
             onNext={next}
           />
         )}

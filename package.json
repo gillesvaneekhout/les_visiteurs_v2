@@ -9,6 +9,7 @@
     "lint": "next lint",
     "db:apply": "node --env-file=.env.local scripts/apply-migrations.mjs",
     "db:verify": "node --env-file=.env.local scripts/verify-schema.mjs",
+    "audio:upload": "node --env-file=.env.local scripts/upload-audio.mjs",
     "test": "vitest run",
     "e2e": "playwright test",
     "e2e:headed": "playwright test --headed",

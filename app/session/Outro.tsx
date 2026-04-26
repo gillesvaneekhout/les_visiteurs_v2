@@ -22,6 +22,8 @@ import { Button } from "@/components/ui/Button";
 import { useRationToday } from "@/lib/hooks/useRationToday";
 import { useSessionSubmit } from "@/lib/hooks/useSessionSubmit";
 import { useSessionStore } from "@/lib/stores/session-store";
+import { playVoiceLine } from "@/lib/audio/player";
+import { pickVoice } from "@/lib/seed/voice";
 
 interface OutroProps {
   /** "tenue" = pass (hearts > 0); "rompue" = fail (hearts = 0). */
@@ -68,6 +70,26 @@ export function Outro({ outcome }: OutroProps) {
   }, [ration?.ration_id]);
 
   const isPass = outcome === "tenue";
+
+  // ── Play a celebratory / consoling voice line on outro mount (Wave 4c) ──
+  // Pick from the appropriate voice bank based on outcome. Until Gilles
+  // records the voice clips, every line in voice.ts has audioUrl=undefined
+  // and playVoiceLine no-ops — the screen still renders the same as
+  // before. Once recorded, we get a tasteful end-of-session beat.
+  //
+  // Why on mount instead of synced to the wax-seal animation:
+  //   - The seal plays a 0.4s spring; we want the audio to land roughly
+  //     when the headline appears, which is the seal's tail. A small
+  //     150ms timeout puts the clip in sync without Framer's onAnimation*
+  //     plumbing.
+  useEffect(() => {
+    const line = pickVoice(
+      isPass ? "session_end_good" : "session_end_meh"
+    );
+    const t = setTimeout(() => playVoiceLine(line), 150);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <main

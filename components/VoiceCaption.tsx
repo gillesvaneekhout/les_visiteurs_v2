@@ -1,31 +1,73 @@
 /**
  * VoiceCaption — shows a single VoiceLine as a caption.
  *
- * This is the Wave 1b stub for what will become an audio player in
- * Wave 4. Every voice line in `lib/seed/voice.ts` has:
- *   - who:  Jacquouille / Godefroy / Jacquart
- *   - line: the French text
- *   - audioUrl: optional (added in Wave 4)
+ * Wave 1b: text-only stub.
+ * Wave 4c: when the line carries an `audioUrl`, autoplay on mount and
+ *   render a small replay button. When `audioUrl` is null, the original
+ *   text-only caption renders unchanged — graceful degrade is the
+ *   contract until Gilles records the voice bank.
  *
- * Wave 1b: render the line as a styled caption with the speaker's sigil.
- * Wave 4 will swap this for an <audio> player + autoplay-on-mount toggle.
+ * Why a component when it's currently mostly two divs
+ * ───────────────────────────────────────────────────
+ *   Every screen that says "Jacquouille reacts here" calls
+ *   <VoiceCaption line={pickVoice(...)} />. Threading the audio policy
+ *   through this single component (autoplay + mute respect + replay
+ *   button) means the rest of the app keeps using the same one-liner.
+ *   Verdict, Outro, Onboarding intro — no changes needed elsewhere.
  *
- * Why a component when it's currently just two divs?
- *   So Wave 4 is ONE file change. Every screen that says "Jacquouille
- *   reacts here" already calls <VoiceCaption line={pickVoice(...)} />,
- *   so adding audio playback means editing this file alone.
+ * Autoplay caveat
+ * ───────────────
+ *   Browsers block autoplay until the user has interacted with the
+ *   page. In practice the session UI requires multiple taps before the
+ *   first VoiceCaption mounts (start ration → answer first exercise),
+ *   so autoplay works. If it ever fails, `playVoiceLine` swallows the
+ *   AbortError and the user can hit the replay button. The text caption
+ *   is always visible regardless.
  */
 
+"use client";
+
+import { useEffect } from "react";
 import { Sigil } from "@/components/Sigil";
 import type { VoiceLine } from "@/lib/seed/voice";
+import { playVoiceLine } from "@/lib/audio/player";
 
 interface VoiceCaptionProps {
   line: VoiceLine;
   /** Tighter style for inline use under a CTA. Default: bordered card. */
   variant?: "card" | "inline";
+  /**
+   * Skip autoplay on mount. Useful for screens that show many captions
+   * at once (e.g. a feed) where blasting them all in sequence would be
+   * noisy. Default: false (autoplay if there's an audioUrl).
+   */
+  noAutoplay?: boolean;
 }
 
-export function VoiceCaption({ line, variant = "card" }: VoiceCaptionProps) {
+export function VoiceCaption({
+  line,
+  variant = "card",
+  noAutoplay = false,
+}: VoiceCaptionProps) {
+  // Autoplay on mount when the line has audio. We only fire once per
+  // mount — keying on `line.line` so a parent that swaps the line in
+  // place (rare, but possible) re-fires; otherwise React will re-mount
+  // us via key and trigger this naturally.
+  //
+  // playVoiceLine internally respects voice_pref='mute' (see
+  // lib/audio/player.ts), so we don't have to gate the call here.
+  useEffect(() => {
+    if (noAutoplay) return;
+    if (!line.audioUrl) return;
+    playVoiceLine(line);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [line.audioUrl]);
+
+  // Replay handler — same call as autoplay but bound to the button.
+  const handleReplay = () => {
+    if (line.audioUrl) playVoiceLine(line);
+  };
+
   if (variant === "inline") {
     return (
       <div
@@ -41,6 +83,26 @@ export function VoiceCaption({ line, variant = "card" }: VoiceCaptionProps) {
       >
         <Sigil name={line.who} size={20} />
         <span>« {line.line} »</span>
+        {line.audioUrl && (
+          <button
+            type="button"
+            onClick={handleReplay}
+            aria-label="Rejouer la voix"
+            // Tiny inline play button — kept understated to match the
+            // muted text styling.
+            style={{
+              border: "none",
+              background: "transparent",
+              color: "#C4A867",
+              cursor: "pointer",
+              fontSize: 12,
+              padding: 0,
+              lineHeight: 1,
+            }}
+          >
+            ▶
+          </button>
+        )}
       </div>
     );
   }
@@ -89,7 +151,34 @@ export function VoiceCaption({ line, variant = "card" }: VoiceCaptionProps) {
           « {line.line} »
         </div>
       </div>
-      {/* No play button yet — Wave 4 puts a real audio control here */}
+      {/*
+        Play/replay button — only shown when audio actually exists. When
+        it doesn't (the common case until clips are recorded), we keep
+        the layout clean with no orphan icon.
+      */}
+      {line.audioUrl && (
+        <button
+          type="button"
+          onClick={handleReplay}
+          aria-label="Rejouer la voix"
+          style={{
+            display: "grid",
+            placeItems: "center",
+            width: 32,
+            height: 32,
+            borderRadius: 16,
+            border: "1px solid rgba(233,185,73,0.35)",
+            background: "rgba(0,0,0,0.4)",
+            color: "#FFD66B",
+            cursor: "pointer",
+            fontSize: 14,
+            lineHeight: 1,
+            padding: 0,
+          }}
+        >
+          ▶
+        </button>
+      )}
     </div>
   );
 }

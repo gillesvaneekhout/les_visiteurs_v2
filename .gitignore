@@ -48,3 +48,8 @@ next-env.d.ts
 /playwright-report/
 /test-results/
 /playwright/.cache/
+
+# Wave 4c audio source (raw mp3s). The lib/seed/audio-urls.ts mapping
+# IS committed; the actual film clips never are (copyright + size).
+/audio-source/
+
