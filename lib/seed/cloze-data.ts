@@ -64,6 +64,17 @@ export interface ClozeFixture {
   blanks: ClozeFixtureBlank[];
   /** All-caps version with answers spelled out — shown in verdict drawer. */
   full: string;
+  /**
+   * Iconic = punch word is instantly recognisable to a fan; the
+   * Fragment exercise only uses entries where iconic is true. Plain
+   * words ("défenestré", "peur", "comte") would degenerate Fragment
+   * to a Ctrl-F scan since only one option contains the literal word
+   * — they're still good enough for Cloze (where the user picks from
+   * 4 options of the SAME word) and Type. Defaults to true if omitted
+   * so existing entries don't have to be touched all at once;
+   * scripts/apply-iconicity-flags.mjs writes the explicit value.
+   */
+  iconic?: boolean;
 }
 
 /**
@@ -94,6 +105,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "JE SUIS GODEFROY AMAURY DE MALFÈTE, COMTE DE MONTMIRAIL, D'APREMONT ET DE PAPINCOURT, FILS D'ALDEBERT DE MALFÈTE ET DE THIBAUDE DE MONTFAUCON.",
+    iconic: false,
   },
 
   // "Je suis Jacquouille la Fripouille. Toi, mon bougre, tu as une sale trogne !"
@@ -111,6 +123,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "JE SUIS JACQUOUILLE LA FRIPOUILLE. TOI, MON BOUGRE, TU AS UNE SALE TROGNE !",
+    iconic: true,
   },
 
   // "Je suis ton aïeul." — already in cloze-fixtures.ts; copied verbatim.
@@ -128,6 +141,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "JE SUIS TON AÏEUL.",
+    iconic: true,
   },
 
   // "Messire, messire, un sarrasin dans une charriote du diable !..."
@@ -145,6 +159,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "MESSIRE, MESSIRE, UN SARRASIN DANS UNE CHARRIOTE DU DIABLE ! C'EST TOUT FERRÉ, Y'A POINT D'BŒUF POUR TIRER !",
+    iconic: true,
   },
 
   // "Jacquouille ! Passe-moi la gourdasse, j'ai grand soif !"
@@ -162,6 +177,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "JACQUOUILLE ! PASSE-MOI LA GOURDASSE, J'AI GRAND SOIF !",
+    iconic: true,
   },
 
   // "Ohhh, j'ai vu une grosse bête !"
@@ -180,6 +196,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "OHHH, J'AI VU UNE GROSSE BÊTE !",
+    iconic: false,
   },
 
   // "Et on lui pèlera le jonc comme au bailli du Limousin !..."
@@ -198,6 +215,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "ET ON LUI PÈLERA LE JONC COMME AU BAILLI DU LIMOUSIN ! QU'ON A FENDU UN BEAU MATIN ! QU'ON A PENDU ! AVEC SES TRIPES !",
+    iconic: true,
   },
 
   // "Qu'est-ce que c'est qu'ce binz !" — Jacquart's iconic.
@@ -213,6 +231,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "QU'EST-CE QUE C'EST QU'CE BINZ !",
+    iconic: true,
   },
 
   // "Mais vous voyez bien que Jacquart, c'est mieux que Jacquouille ! ... Juvamine, bordel !"
@@ -232,6 +251,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "MAIS VOUS VOYEZ BIEN QUE JACQUART, C'EST MIEUX QUE JACQUOUILLE ! ALORS SI VOUS NE COMPREZ PAS ÇA, VOUS N'AVEZ QU'À PRENDRE DE LA JUVAMINE, BORDEL !",
+    iconic: true,
   },
 
   // "Je ne suis point malade ni foldingue !"
@@ -250,6 +270,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "JE NE SUIS POINT MALADE NI FOLDINGUE !",
+    iconic: true,
   },
 
   // "Silence, maraud ! Je parlemente."
@@ -265,6 +286,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "SILENCE, MARAUD ! JE PARLEMENTE.",
+    iconic: true,
   },
 
   // "Allez, cours devant, la Fripouille !"
@@ -280,6 +302,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "ALLEZ, COURS DEVANT, LA FRIPOUILLE !",
+    iconic: true,
   },
 
   // "Où sont les poulardes ? J'ai faim ! ... Qu'on ripaille à plein ventre !"
@@ -297,6 +320,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "OÙ SONT LES POULARDES ? J'AI FAIM ! OÙ SONT LES VEAUX, LES RÔTIS, LES SAUCISSES ? QU'ON RIPAILLE À PLEIN VENTRE !",
+    iconic: true,
   },
 
   // "T'es un laideron, mais t'es bien bonne !"
@@ -314,6 +338,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "T'ES UN LAIDERON, MAIS T'ES BIEN BONNE !",
+    iconic: true,
   },
 
   // "J'ai vu un enchanteur ce tantôt..."
@@ -334,6 +359,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "J'AI VU UN ENCHANTEUR CE TANTÔT, IL M'A DIT QUE SI TU NE RENTRAIS PAS CHEZ TOI AVANT LA PLEINE LUNE, TES ENTRAILLES ALLAIENT POURRIR, ET TU ALLAIS MOURIR COMME UN PESTEUX.",
+    iconic: true,
   },
 
   // "Je ne suis pas une mule, mille quenouilles !"
@@ -351,6 +377,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "JE NE SUIS PAS UNE MULE, MILLE QUENOUILLES !",
+    iconic: true,
   },
 
   // ─── COULOIRS DU TEMPS (15) ──────────────────────────────────────
@@ -370,6 +397,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "JE DEVAIS JOUER AU GOLF ET JE ME RETROUVE EN PLEINE GUERRE DE CENT ANS.",
+    iconic: false,
   },
 
   // "Arrêtez votre chariotte ! Messire veut glairer !"
@@ -387,6 +415,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "ARRÊTEZ VOTRE CHARIOTTE ! MESSIRE VEUT GLAIRER !",
+    iconic: true,
   },
 
   // "Oh, le fillot ! Il a été changé en boule de merdasse !"
@@ -402,6 +431,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "OH, LE FILLOT ! IL A ÉTÉ CHANGÉ EN BOULE DE MERDASSE !",
+    iconic: true,
   },
 
   // "C'est un meuuuh de vache ! Vous n'êtes quand même pas contre les vaches !?"
@@ -421,6 +451,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "C'EST UN MEUUUH DE VACHE ! VOUS N'ÊTES QUAND MÊME PAS CONTRE LES VACHES !?",
+    iconic: true,
   },
 
   // "Il est possédé ! Appelons un exorciseur !"
@@ -436,6 +467,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "IL EST POSSÉDÉ ! APPELONS UN EXORCISEUR !",
+    iconic: true,
   },
 
   // "C'est un félon qui puir la merdasse !"
@@ -452,21 +484,27 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "C'EST UN FÉLON QUI PUIR LA MERDASSE !",
+    iconic: true,
   },
 
   // "Ils ont défenestré Derrick, maman !"
+  // Wave 5 audit: blank swapped from `défenestré` (plain formal verb)
+  // to `Derrick` — the TV-reference proper noun is the actual punch
+  // and the only Grimoire-flavored token in the line. Distractors are
+  // other 90s French-TV staples a fan might consider.
   "v2-q15": {
     quoteId: "v2-q15",
     intro: "L'enfant de Béatrice raconte",
     who: "Enfant",
-    template: "Ils ont {0} Derrick, maman !",
+    template: "Ils ont défenestré {0}, maman !",
     blanks: [
       {
-        answer: "défenestré",
-        options: ["défenestré", "étranglé", "embroché", "écartelé"],
+        answer: "Derrick",
+        options: ["Derrick", "Columbo", "Maguy", "Navarro"],
       },
     ],
     full: "ILS ONT DÉFENESTRÉ DERRICK, MAMAN !",
+    iconic: true,
   },
 
   // "Je vous préviens, ... Sylvain Wilbo, et y en a qui vont twister !"
@@ -487,6 +525,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "JE VOUS PRÉVIENS, JE VAIS APPELER MON EXCELLENT AMI LE PRÉFET SYLVAIN WILBO, ET Y EN A QUI VONT TWISTER !",
+    iconic: true,
   },
 
   // "Y'en a qui vont twister !" — short. Different distractor set than
@@ -503,6 +542,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "Y'EN A QUI VONT TWISTER !",
+    iconic: true,
   },
 
   // "En chariotte et silence !"
@@ -518,6 +558,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "EN CHARIOTTE ET SILENCE !",
+    iconic: true,
   },
 
   // "Gilbert... DÉROULE !"
@@ -533,6 +574,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "GILBERT... DÉROULE !",
+    iconic: true,
   },
 
   // "Mortecouille !" — single word, the juron.
@@ -548,6 +590,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "MORTECOUILLE !",
+    iconic: true,
   },
 
   // "Messire, messire ! J'ai trouvé le remède contre le pourrissement... LA PÂTE À DENT !"
@@ -567,6 +610,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "MESSIRE, MESSIRE ! J'AI TROUVÉ LE REMÈDE CONTRE LE POURRISSEMENT... LA PÂTE À DENT !",
+    iconic: true,
   },
 
   // "Mais dehors, les romanos !"
@@ -582,6 +626,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "MAIS DEHORS, LES ROMANOS !",
+    iconic: true,
   },
 
   // "Tu es amichée comme une belle pomme, la belle Ginette."
@@ -597,6 +642,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "TU ES AMICHÉE COMME UNE BELLE POMME, LA BELLE GINETTE.",
+    iconic: true,
   },
 
   // ─── LA RÉVOLUTION (10) ──────────────────────────────────────────
@@ -616,6 +662,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "QUE TRÉPASSE SI JE FAIBLIS !",
+    iconic: true,
   },
 
   // "Je ne connais pas la peur."
@@ -631,6 +678,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "JE NE CONNAIS PAS LA PEUR.",
+    iconic: false,
   },
 
   // "C'est grande menterie !"
@@ -646,6 +694,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "C'EST GRANDE MENTERIE !",
+    iconic: true,
   },
 
   // "Diiiiingueu !" — single word emerveillement.
@@ -663,6 +712,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "DIIIIINGUEU !",
+    iconic: true,
   },
 
   // "Jour ! ... Nuit !" — toggle joke. Blank "Jour" so user has to
@@ -681,23 +731,27 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "JOUR ! ... NUIT !",
+    iconic: true,
   },
 
   // "Il n'y a point Jour/Nuit, c'est nul !"
-  // Review (2026-04): swapped `fâcheux` (trop classique) pour `naze` —
-  // garde un argot moderne cohérent avec le « nul » Jacquouille-V3.
+  // Wave 5 audit: blank swapped from `nul` (plain emotion) to
+  // `Jour/Nuit` — locks the cloze to the iconic interrupteur gag.
+  // Distractors are other "things to flip on/off" ideas Jacquouille
+  // might have used; only Jour/Nuit ties to the actual scene.
   "v3-q08": {
     quoteId: "v3-q08",
     intro: "Sans électricité, dépit total",
     who: "Jacquouille",
-    template: "Il n'y a point Jour/Nuit, c'est {0} !",
+    template: "Il n'y a point {0}, c'est nul !",
     blanks: [
       {
-        answer: "nul",
-        options: ["nul", "naze", "fade", "morne"],
+        answer: "Jour/Nuit",
+        options: ["Jour/Nuit", "Magie", "Lumière", "Sortilège"],
       },
     ],
     full: "IL N'Y A POINT JOUR/NUIT, C'EST NUL !",
+    iconic: true,
   },
 
   // "Ils sont revenus, les malades !"
@@ -715,6 +769,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "ILS SONT REVENUS, LES MALADES !",
+    iconic: false,
   },
 
   // "Je ne suis point une couille !" — wordplay on his own name.
@@ -732,6 +787,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "JE NE SUIS POINT UNE COUILLE !",
+    iconic: true,
   },
 
   // "Je ne suis plus un serf ! Je suis libre ! Vive la Révolution !"
@@ -747,6 +803,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "JE NE SUIS PLUS UN SERF ! JE SUIS LIBRE ! VIVE LA RÉVOLUTION !",
+    iconic: true,
   },
 
   // "Tiens, voilà du boudin !" — Légion Étrangère chant.
@@ -764,6 +821,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "TIENS, VOILÀ DU BOUDIN !",
+    iconic: true,
   },
 
   // ────────────────────────────────────────────────────────────────
@@ -790,6 +848,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "DU VIN, SERVANTE, QUE J'PISSE À FOISON !",
+    iconic: true,
   },
 
   // "Père, vous aviez juré pour mes épousailles de ne point roter au dîner."
@@ -807,6 +866,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "PÈRE, VOUS AVIEZ JURÉ POUR MES ÉPOUSAILLES DE NE POINT ROTER AU DÎNER.",
+    iconic: true,
   },
 
   // "Est-ce que vous auriez un pola ? Un Polaroïd Jacques !"
@@ -822,6 +882,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "EST-CE QUE VOUS AURIEZ UN POLA ? UN POLAROÏD JACQUES !",
+    iconic: true,
   },
 
   // "Ma fillotte ! Que fait ton mari cul nu devant cette femme, elle lui frotte le fessard !"
@@ -839,38 +900,47 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "MA FILLOTTE ! QUE FAIT TON MARI CUL NU DEVANT CETTE FEMME, ELLE LUI FROTTE LE FESSARD !",
+    iconic: true,
   },
 
   // "Ma mère avait pour nom Gwendoline, elle est morte dévorée par les loups…"
+  // Wave 5 audit: blank swapped from `loups` (generic) to `Gwendoline`
+  // — the unexpected medieval first name carries the back-story.
+  // Distractors are other medieval female names a fan might confuse.
   "v1-q30": {
     quoteId: "v1-q30",
     intro: "Backstory tragique de Jacquouille",
     who: "Jacquouille",
     template:
-      "Ma mère avait pour nom Gwendoline, elle est morte dévorée par les {0}…",
+      "Ma mère avait pour nom {0}, elle est morte dévorée par les loups…",
     blanks: [
       {
-        answer: "loups",
-        options: ["loups", "ours", "corbeaux", "pesteux"],
+        answer: "Gwendoline",
+        options: ["Gwendoline", "Mathilde", "Aldegonde", "Cunégonde"],
       },
     ],
     full:
       "MA MÈRE AVAIT POUR NOM GWENDOLINE, ELLE EST MORTE DÉVORÉE PAR LES LOUPS…",
+    iconic: true,
   },
 
   // "Mais monsieur Ouille, pas avec votre poncho !"
+  // Wave 5 audit: blank swapped from `poncho` (generic garment) to
+  // `monsieur Ouille` — the running-gag name distortion is the punch.
+  // Distractors are other plausible mishearings of "Jacquouille".
   "v1-q31": {
     quoteId: "v1-q31",
     intro: "Béatrice à Jacquouille en costume",
     who: "Béatrice",
-    template: "Mais monsieur Ouille, pas avec votre {0} !",
+    template: "Mais {0}, pas avec votre poncho !",
     blanks: [
       {
-        answer: "poncho",
-        options: ["poncho", "caleçon", "manteau", "pourpoint"],
+        answer: "monsieur Ouille",
+        options: ["monsieur Ouille", "monsieur Bouille", "Jacques-Ouille", "Jacquouillou"],
       },
     ],
     full: "MAIS MONSIEUR OUILLE, PAS AVEC VOTRE PONCHO !",
+    iconic: true,
   },
 
   // "Ah, c'était beaucoup plus accueillant autrefois — on faisait brûler des arbres entiers !"
@@ -888,6 +958,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "AH, C'ÉTAIT BEAUCOUP PLUS ACCUEILLANT AUTREFOIS — ON FAISAIT BRÛLER DES ARBRES ENTIERS !",
+    iconic: false,
   },
 
   // "Quelle infamie ! Où sont passées la nature et les forêts ? Tout est laid !"
@@ -905,6 +976,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "QUELLE INFAMIE ! OÙ SONT PASSÉES LA NATURE ET LES FORÊTS ? TOUT EST LAID !",
+    iconic: true,
   },
 
   // "Quelle infamie, mon Jacquouille, les vilains ne payent plus les impôts, ni la taille et les corvées !"
@@ -922,23 +994,28 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "QUELLE INFAMIE, MON JACQUOUILLE, LES VILAINS NE PAYENT PLUS LES IMPÔTS, NI LA TAILLE ET LES CORVÉES !",
+    iconic: true,
   },
 
   // "J'emmène pas la clocharde ! Ma voiture c'est pas l'arche de Noé !"
+  // Wave 5 audit: blank swapped from `arche` (biblical generic) to
+  // `clocharde` — Jean-Pierre's bourgeois cruelty toward Ginette IS
+  // the punch. Distractors are other modern dismissive labels.
   "v1-q35": {
     quoteId: "v1-q35",
     intro: "Jean-Pierre refuse Ginette",
     who: "Descendant",
     template:
-      "J'emmène pas la clocharde ! Ma voiture c'est pas l'{0} de Noé !",
+      "J'emmène pas la {0} ! Ma voiture c'est pas l'arche de Noé !",
     blanks: [
       {
-        answer: "arche",
-        options: ["arche", "bateau", "radeau", "tente"],
+        answer: "clocharde",
+        options: ["clocharde", "miséreuse", "souillonne", "vagabonde"],
       },
     ],
     full:
       "J'EMMÈNE PAS LA CLOCHARDE ! MA VOITURE C'EST PAS L'ARCHE DE NOÉ !",
+    iconic: true,
   },
 
   // "Elle peut transformer une armée en vomi de crapaud..."
@@ -956,6 +1033,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "ELLE PEUT TRANSFORMER UNE ARMÉE EN VOMI DE CRAPAUD. ON DIT QUE SI ELLE VOUS TOUCHE, DES PUSTULES VOUS JAILLISSENT DU CORPS !",
+    iconic: true,
   },
 
   // "Bourse molle !"
@@ -971,6 +1049,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "BOURSE MOLLE !",
+    iconic: true,
   },
 
   // "Quand tu te mouches, t'as pas l'impression de serrer la main à un vieil ami ?"
@@ -988,6 +1067,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "QUAND TU TE MOUCHES, T'AS PAS L'IMPRESSION DE SERRER LA MAIN À UN VIEIL AMI ?",
+    iconic: false,
   },
 
   // "Dame Frénégonde ! C'est ma maîtresse !"
@@ -1003,6 +1083,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "DAME FRÉNÉGONDE ! C'EST MA MAÎTRESSE !",
+    iconic: true,
   },
 
   // "Quelle jouissance de se retrouver avec corps de pucelle !"
@@ -1018,6 +1099,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "QUELLE JOUISSANCE DE SE RETROUVER AVEC CORPS DE PUCELLE !",
+    iconic: true,
   },
 
   // "Mais tu es mon fiot, je suis fière de ton réussissement !"
@@ -1041,6 +1123,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "MAIS TU ES MON FIOT, JE SUIS FIÈRE DE TON RÉUSSISSEMENT !",
+    iconic: true,
   },
 
   // "Ah non messire, j'ai pris un bain y a deux mois !"
@@ -1056,6 +1139,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "AH NON MESSIRE, J'AI PRIS UN BAIN Y A DEUX MOIS !",
+    iconic: false,
   },
 
   // "T'as pas vu ton pif ?"
@@ -1071,6 +1155,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "T'AS PAS VU TON PIF ?",
+    iconic: true,
   },
 
   // "Pas touche, eh mon couillon !"
@@ -1086,6 +1171,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "PAS TOUCHE, EH MON COUILLON !",
+    iconic: true,
   },
 
   // "Lâche-moi, ordure ! Je suis accidentée du travail à 60 % !"
@@ -1101,6 +1187,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "LÂCHE-MOI, ORDURE ! JE SUIS ACCIDENTÉE DU TRAVAIL À 60 % !",
+    iconic: true,
   },
 
   // "Quel bon sens, ce Robespierre !"
@@ -1116,6 +1203,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "QUEL BON SENS, CE ROBESPIERRE !",
+    iconic: true,
   },
 
   // "Mais lâchez-moi, sale nazi !"
@@ -1131,6 +1219,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "MAIS LÂCHEZ-MOI, SALE NAZI !",
+    iconic: true,
   },
 
   // "Fieffé menteur ! Si tu es fier de ta famille, pourquoi ne portes-tu pas ton vrai nom ?"
@@ -1148,6 +1237,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "FIEFFÉ MENTEUR ! SI TU ES FIER DE TA FAMILLE, POURQUOI NE PORTES-TU PAS TON VRAI NOM ?",
+    iconic: true,
   },
 
   // "Vous vous planquiez dans la cheminée mais pourquoi ?"
@@ -1163,6 +1253,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "VOUS VOUS PLANQUIEZ DANS LA CHEMINÉE MAIS POURQUOI ?",
+    iconic: false,
   },
 
   // "Ne vous plaignez pas, si vous voyiez ce qu'ils ont fait pour la rocade..."
@@ -1180,6 +1271,7 @@ export const clozeData: Record<string, ClozeFixture> = {
     ],
     full:
       "NE VOUS PLAIGNEZ PAS, SI VOUS VOYIEZ CE QU'ILS ONT FAIT POUR LA ROCADE...",
+    iconic: true,
   },
 
   // "Okay ?" — LE tic de Béatrice. Single word fixture.
@@ -1195,6 +1287,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "OKAY ?",
+    iconic: true,
   },
 
   // "Mon cousin ! Mon cousin Hub !"
@@ -1210,6 +1303,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "MON COUSIN ! MON COUSIN HUB !",
+    iconic: true,
   },
 
   // "Allez-y mon brave, dégagez la voie !"
@@ -1225,6 +1319,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "ALLEZ-Y MON BRAVE, DÉGAGEZ LA VOIE !",
+    iconic: false,
   },
 
   // "Halte-là, manants !"
@@ -1240,6 +1335,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "HALTE-LÀ, MANANTS !",
+    iconic: true,
   },
 
   // "Je m'en vais te bouter aux enfers, démon !"
@@ -1255,6 +1351,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "JE M'EN VAIS TE BOUTER AUX ENFERS, DÉMON !",
+    iconic: true,
   },
 
   // "Par mon aïeul, c'est diablerie !"
@@ -1270,6 +1367,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "PAR MON AÏEUL, C'EST DIABLERIE !",
+    iconic: true,
   },
 
   // "Sire, j'ai grand-faim et grand-soif !"
@@ -1285,6 +1383,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "SIRE, J'AI GRAND-FAIM ET GRAND-SOIF !",
+    iconic: true,
   },
 
   // "Allez, le Beau, viens bouffer !"
@@ -1300,6 +1399,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "ALLEZ, LE BEAU, VIENS BOUFFER !",
+    iconic: false,
   },
 
   // "Ouille, ouille, ouille !"
@@ -1315,6 +1415,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "OUILLE, OUILLE, OUILLE !",
+    iconic: true,
   },
 
   // "Ohhhhh ! La pièce magique !"
@@ -1330,6 +1431,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "OHHHHH ! LA PIÈCE MAGIQUE !",
+    iconic: false,
   },
 
   // ─── COULOIRS DU TEMPS — promotions ──────────────────────────────
@@ -1349,6 +1451,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "ALLONS EN CHARIOTTE DE FEU, PAR LES COULOIRS DU TEMPS !",
+    iconic: true,
   },
 
   // "Au galop, mon Jacquouille !"
@@ -1364,6 +1467,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "AU GALOP, MON JACQUOUILLE !",
+    iconic: false,
   },
 
   // "Mon descendant est devenu un beuf !"
@@ -1380,6 +1484,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "MON DESCENDANT EST DEVENU UN BEUF !",
+    iconic: true,
   },
 
   // "Ouïche !" — interjection signature.
@@ -1395,6 +1500,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "OUÏCHE !",
+    iconic: true,
   },
 
   // "Le grimoire ! Le grimoire de Montmirail !"
@@ -1412,6 +1518,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "LE GRIMOIRE ! LE GRIMOIRE DE MONTMIRAIL !",
+    iconic: true,
   },
 
   // "Sus aux Anglois !"
@@ -1427,6 +1534,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "SUS AUX ANGLOIS !",
+    iconic: true,
   },
 
   // "Saperlipopette !" — juron Jacquart-suranné.
@@ -1442,6 +1550,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "SAPERLIPOPETTE !",
+    iconic: true,
   },
 
   // "Tu pues le bouc, Jacquouille !"
@@ -1457,6 +1566,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "TU PUES LE BOUC, JACQUOUILLE !",
+    iconic: false,
   },
 
   // "Il faut que ça cesse, ce ramdam !"
@@ -1472,6 +1582,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "IL FAUT QUE ÇA CESSE, CE RAMDAM !",
+    iconic: true,
   },
 
   // "Quelle ribambelle de cuistres !"
@@ -1487,6 +1598,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "QUELLE RIBAMBELLE DE CUISTRES !",
+    iconic: true,
   },
 
   // "Mortebleu, ils ont tout chamboulé !"
@@ -1503,6 +1615,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "MORTEBLEU, ILS ONT TOUT CHAMBOULÉ !",
+    iconic: true,
   },
 
   // ─── LA RÉVOLUTION — promotions ──────────────────────────────────
@@ -1520,6 +1633,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "VIVE LA RÉPUBLIQUE !",
+    iconic: false,
   },
 
   // "Citoyen Jacquouille, citoyen !"
@@ -1538,6 +1652,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "CITOYEN JACQUOUILLE, CITOYEN !",
+    iconic: true,
   },
 
   // "À la lanterne, les aristos !"
@@ -1554,6 +1669,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "À LA LANTERNE, LES ARISTOS !",
+    iconic: true,
   },
 
   // "Que mort s'ensuive !" — variante courte de la devise.
@@ -1569,6 +1685,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "QUE MORT S'ENSUIVE !",
+    iconic: true,
   },
 
   // "C'est diabolique, ce machin !"
@@ -1584,6 +1701,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "C'EST DIABOLIQUE, CE MACHIN !",
+    iconic: false,
   },
 
   // "Bordel de merdasse !"
@@ -1599,6 +1717,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "BORDEL DE MERDASSE !",
+    iconic: true,
   },
 
   // "Liberté, égalité, fraternité, mortecouille !"
@@ -1615,6 +1734,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "LIBERTÉ, ÉGALITÉ, FRATERNITÉ, MORTECOUILLE !",
+    iconic: true,
   },
 
   // "Pousse-toi de là, manant !"
@@ -1630,6 +1750,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "POUSSE-TOI DE LÀ, MANANT !",
+    iconic: true,
   },
 
   // "Crénom !"
@@ -1645,6 +1766,7 @@ export const clozeData: Record<string, ClozeFixture> = {
       },
     ],
     full: "CRÉNOM !",
+    iconic: true,
   },
 };
 
