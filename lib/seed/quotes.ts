@@ -1,6 +1,8 @@
 /**
- * Curated quote bank — lifted verbatim from
- * design_handoff_grimoire/prototype/data.js. 40 quotes from the trilogy.
+ * Curated quote bank — initially lifted from
+ * design_handoff_grimoire/prototype/data.js (41 quotes from the trilogy);
+ * extended in Wave 4d (2026-04) with 55 promoted candidates from
+ * quote-candidates.ts → 96 quotes total.
  *
  * Tier S = sacred (always quoted), A = strong, B = solid bench.
  * `cloze` is added in Wave 1 by the build-time blank+distractor generator
@@ -104,10 +106,10 @@ export const movies: Record<FilmId, Movie> = {
 };
 
 // ─────────────────────────────────────────────────────────────────
-// QUOTES (40, curated)
+// QUOTES (96, curated — 41 originaux + 55 promus en Wave 4d)
 // ─────────────────────────────────────────────────────────────────
 export const quotes: Quote[] = [
-  // ─── VISITEURS I (15) ───
+  // ─── VISITEURS I (originaux 16, +35 promus = 51) ───
   { id: "v1-q01", m: "v1", chr: "Godefroy", tier: "S", text: "Je suis Godefroy Amaury de Malfète, comte de Montmirail, d'Apremont et de Papincourt, fils d'Aldebert de Malfète et de Thibaude de Montfaucon.", scene: "Godefroy décline son identité complète.", why: "La présentation. Sacré.", vocab: [{ w: "comte", d: "titre de noblesse" }, { w: "Malfète", d: "de « mal faire »" }] },
   { id: "v1-q02", m: "v1", chr: "Jacquouille", tier: "S", text: "Je suis Jacquouille la Fripouille. Toi, mon bougre, tu as une sale trogne !", scene: "Jacquouille se présente.", why: "Réplique d'introduction du personnage.", vocab: [{ w: "fripouille", d: "coquin, canaille" }, { w: "bougre", d: "type, gaillard" }, { w: "trogne", d: "visage péjoratif" }] },
   { id: "v1-q03", m: "v1", chr: "Godefroy", tier: "S", text: "Je suis ton aïeul.", scene: "Godefroy révèle le lien.", why: "Punchline parfaite, courte et utilisable partout.", vocab: [{ w: "aïeul", d: "ancêtre direct" }] },
@@ -124,8 +126,44 @@ export const quotes: Quote[] = [
   { id: "v1-q18", m: "v1", chr: "Jacquouille", tier: "S", text: "T'es un laideron, mais t'es bien bonne !", scene: "Jacquouille « complimente » Ginette.", why: "Grand classique de la drague médiévale.", vocab: [{ w: "laideron", d: "péjoratif pour femme laide" }] },
   { id: "v1-q23", m: "v1", chr: "Jacquouille", tier: "A", text: "J'ai vu un enchanteur ce tantôt, il m'a dit que si tu ne rentrais pas chez toi avant la pleine lune, tes entrailles allaient pourrir, et tu allais mourir comme un pesteux.", scene: "Jacquouille fait peur à Godefroy.", why: "Long mais culte. Tier A.", vocab: [{ w: "tantôt", d: "tout à l'heure" }, { w: "pesteux", d: "malade de la peste" }] },
   { id: "v1-q24", m: "v1", chr: "Jacquouille", tier: "A", text: "Je ne suis pas une mule, mille quenouilles !", scene: "Jacquouille refuse de porter.", why: "Le juron « mille quenouilles ».", vocab: [{ w: "mille quenouilles", d: "juron fantaisiste" }] },
+  // ── Wave 4d expansion (2026-04) — promoted from quote-candidates.ts ──
+  { id: "v1-q26", m: "v1", chr: "Godefroy", tier: "A", text: "Du vin, servante, que j'pisse à foison !", scene: "Godefroy réclame à boire à sa façon.", why: "Cri vulgaire-aristocratique, parfait pour apéro.", vocab: [{ w: "à foison", d: "en abondance" }] },
+  { id: "v1-q27", m: "v1", chr: "Frenegonde", tier: "A", text: "Père, vous aviez juré pour mes épousailles de ne point roter au dîner.", scene: "Frenegonde reproche médiévale au père.", why: "Voix Frenegonde rare, contraste noble/vulgaire.", vocab: [{ w: "épousailles", d: "noces, mariage" }, { w: "roter", d: "éructer" }] },
+  { id: "v1-q28", m: "v1", chr: "Béatrice", tier: "B", text: "Est-ce que vous auriez un pola ? Un Polaroïd Jacques !", scene: "Béatrice cherche un appareil photo.", why: "Voix Béatrice culte, anachronisme.", vocab: [{ w: "Polaroïd", d: "marque d'appareil photo instantané" }] },
+  { id: "v1-q29", m: "v1", chr: "Godefroy", tier: "A", text: "Ma fillotte ! Que fait ton mari cul nu devant cette femme, elle lui frotte le fessard !", scene: "Godefroy choqué par un examen médical.", why: "Comique scénique fort, mémorable.", vocab: [{ w: "fillotte", d: "petite fille, ma fille" }, { w: "fessard", d: "postérieur (argot)" }] },
+  { id: "v1-q30", m: "v1", chr: "Jacquouille", tier: "B", text: "Ma mère avait pour nom Gwendoline, elle est morte dévorée par les loups…", scene: "Backstory tragique de Jacquouille.", why: "Voix Jacquouille tragi-comique rare.", vocab: [] },
+  { id: "v1-q31", m: "v1", chr: "Béatrice", tier: "S", text: "Mais monsieur Ouille, pas avec votre poncho !", scene: "Béatrice à Jacquouille en costume.", why: "Running gag « monsieur Ouille » sacré.", vocab: [] },
+  { id: "v1-q32", m: "v1", chr: "Godefroy", tier: "A", text: "Ah, c'était beaucoup plus accueillant autrefois — on faisait brûler des arbres entiers !", scene: "Godefroy nostalgique du Moyen Âge.", why: "Nostalgie médiévale = jus comique.", vocab: [] },
+  { id: "v1-q33", m: "v1", chr: "Godefroy", tier: "A", text: "Quelle infamie ! Où sont passées la nature et les forêts ? Tout est laid !", scene: "Godefroy face à la modernité.", why: "Formule médiévale-écologiste.", vocab: [{ w: "infamie", d: "déshonneur, ignominie" }] },
+  { id: "v1-q34", m: "v1", chr: "Godefroy", tier: "S", text: "Quelle infamie, mon Jacquouille, les vilains ne payent plus les impôts, ni la taille et les corvées !", scene: "Godefroy lamente la fin du féodalisme.", why: "Lexique féodal complet, tier S.", vocab: [{ w: "vilains", d: "paysans roturiers" }, { w: "taille", d: "impôt féodal direct" }, { w: "corvées", d: "travail dû au seigneur" }] },
+  { id: "v1-q35", m: "v1", chr: "Descendant", tier: "A", text: "J'emmène pas la clocharde ! Ma voiture c'est pas l'arche de Noé !", scene: "Jean-Pierre refuse Ginette.", why: "Lâcheté bourgeoise classique.", vocab: [{ w: "arche de Noé", d: "bateau biblique" }] },
+  { id: "v1-q36", m: "v1", chr: "Jacquouille", tier: "S", text: "Elle peut transformer une armée en vomi de crapaud. On dit que si elle vous touche, des pustules vous jaillissent du corps !", scene: "Jacquouille décrit la sorcière.", why: "Body-horror médiéval = anthologie.", vocab: [{ w: "pustules", d: "boutons purulents" }] },
+  { id: "v1-q37", m: "v1", chr: "Jacquouille", tier: "A", text: "Bourse molle !", scene: "Juron paillard de Jacquouille.", why: "Court, vulgaire, droppable.", vocab: [{ w: "bourse", d: "scrotum (argot ancien)" }] },
+  { id: "v1-q38", m: "v1", chr: "Dame Ginette", tier: "B", text: "Quand tu te mouches, t'as pas l'impression de serrer la main à un vieil ami ?", scene: "Ginette face à Jacquouille morveux.", why: "Voix Ginette poétique-crade.", vocab: [] },
+  { id: "v1-q39", m: "v1", chr: "Godefroy", tier: "A", text: "Dame Frénégonde ! C'est ma maîtresse !", scene: "Godefroy reconnaît Béatrice/Frenegonde.", why: "Révélation amoureuse, court.", vocab: [{ w: "maîtresse", d: "fiancée, dame du cœur" }] },
+  { id: "v1-q40", m: "v1", chr: "Frenegonde", tier: "B", text: "Quelle jouissance de se retrouver avec corps de pucelle !", scene: "Frenegonde rajeunie.", why: "Voix Frenegonde rare, contraste courtois-paillard.", vocab: [{ w: "pucelle", d: "vierge, jeune fille" }] },
+  { id: "v1-q41", m: "v1", chr: "Béatrice", tier: "A", text: "Mais tu es mon fiot, je suis fière de ton réussissement !", scene: "Béatrice consolide son fils.", why: "Mot-invention « réussissement » culte.", vocab: [{ w: "fiot", d: "fils (déformation)" }, { w: "réussissement", d: "réussite (néologisme)" }] },
+  { id: "v1-q42", m: "v1", chr: "Jacquouille", tier: "A", text: "Ah non messire, j'ai pris un bain y a deux mois !", scene: "Hygiène médiévale de Jacquouille.", why: "Formule courte droppable.", vocab: [] },
+  { id: "v1-q43", m: "v1", chr: "Dame Ginette", tier: "A", text: "T'as pas vu ton pif ?", scene: "Ginette riposte à Jacquouille.", why: "Court, percutant, droppable.", vocab: [{ w: "pif", d: "nez (argot)" }] },
+  { id: "v1-q44", m: "v1", chr: "Dame Ginette", tier: "A", text: "Pas touche, eh mon couillon !", scene: "Ginette repousse Jacquouille.", why: "Réplique signature de Ginette.", vocab: [{ w: "couillon", d: "imbécile (argot méridional)" }] },
+  { id: "v1-q45", m: "v1", chr: "Dame Ginette", tier: "S", text: "Lâche-moi, ordure ! Je suis accidentée du travail à 60 % !", scene: "Ginette en colère.", why: "Anachronisme administratif = pure Ginette.", vocab: [] },
+  { id: "v1-q46", m: "v1", chr: "Godefroy", tier: "S", text: "Quel bon sens, ce Robespierre !", scene: "Godefroy approuve la Révolution.", why: "Aristocrate qui valide la guillotine = anthologie.", vocab: [{ w: "Robespierre", d: "révolutionnaire (1758-1794)" }] },
+  { id: "v1-q47", m: "v1", chr: "Jacquart", tier: "S", text: "Mais lâchez-moi, sale nazi !", scene: "Jacquart pète un câble.", why: "Pétage de plomb anthologique.", vocab: [] },
+  { id: "v1-q48", m: "v1", chr: "Godefroy", tier: "A", text: "Fieffé menteur ! Si tu es fier de ta famille, pourquoi ne portes-tu pas ton vrai nom ?", scene: "Godefroy démasque Jacquart.", why: "« Fieffé menteur » = juron noble parfait.", vocab: [{ w: "fieffé", d: "complet, achevé (péjoratif)" }] },
+  { id: "v1-q49", m: "v1", chr: "Jacquart", tier: "B", text: "Vous vous planquiez dans la cheminée mais pourquoi ?", scene: "Jacquart découvre les visiteurs.", why: "Voix Jacquart, intro de scène.", vocab: [{ w: "planquer", d: "cacher (argot)" }] },
+  { id: "v1-q50", m: "v1", chr: "Descendant", tier: "A", text: "Ne vous plaignez pas, si vous voyiez ce qu'ils ont fait pour la rocade...", scene: "Jean-Pierre face à Godefroy.", why: "Connivence parisienne-banlieusarde.", vocab: [{ w: "rocade", d: "voie de contournement" }] },
+  { id: "v1-q51", m: "v1", chr: "Béatrice", tier: "S", text: "Okay ?", scene: "Le tic de langage de Béatrice.", why: "Répété 30 fois, instantanément reconnaissable.", vocab: [] },
+  { id: "v1-q52", m: "v1", chr: "Béatrice", tier: "A", text: "Mon cousin ! Mon cousin Hub !", scene: "Béatrice reconnaît Godefroy comme cousin Hubert.", why: "Cri de reconnaissance, court.", vocab: [{ w: "Hub", d: "diminutif anglicisé d'Hubert" }] },
+  { id: "v1-q53", m: "v1", chr: "Godefroy", tier: "B", text: "Allez-y mon brave, dégagez la voie !", scene: "Godefroy aux gendarmes.", why: "Hauteur féodale face à l'autorité moderne.", vocab: [] },
+  { id: "v1-q54", m: "v1", chr: "Godefroy", tier: "A", text: "Halte-là, manants !", scene: "Cri de chevalier.", why: "Court, droppable, médiéval pur.", vocab: [{ w: "manants", d: "paysans, roturiers" }] },
+  { id: "v1-q55", m: "v1", chr: "Godefroy", tier: "A", text: "Je m'en vais te bouter aux enfers, démon !", scene: "Godefroy menace.", why: "Verbe médiéval « bouter » signature.", vocab: [{ w: "bouter", d: "chasser, jeter (médiéval)" }] },
+  { id: "v1-q56", m: "v1", chr: "Godefroy", tier: "A", text: "Par mon aïeul, c'est diablerie !", scene: "Godefroy face au modernisme.", why: "Formule médiévale-noble exemplaire.", vocab: [{ w: "aïeul", d: "ancêtre direct" }, { w: "diablerie", d: "œuvre du diable, sortilège" }] },
+  { id: "v1-q57", m: "v1", chr: "Jacquouille", tier: "A", text: "Sire, j'ai grand-faim et grand-soif !", scene: "Plainte récurrente de Jacquouille.", why: "Formule médiévale archétypale.", vocab: [{ w: "grand-faim", d: "grande faim (forme médiévale)" }] },
+  { id: "v1-q58", m: "v1", chr: "Dame Ginette", tier: "B", text: "Allez, le Beau, viens bouffer !", scene: "Ginette à Jacquouille au taudis.", why: "Familiarité affectueuse-vulgaire.", vocab: [{ w: "bouffer", d: "manger (argot)" }] },
+  { id: "v1-q59", m: "v1", chr: "Jacquouille", tier: "A", text: "Ouille, ouille, ouille !", scene: "Cri caractéristique de douleur.", why: "Joue avec le nom (Jacqu-ouille).", vocab: [] },
+  { id: "v1-q60", m: "v1", chr: "Jacquouille", tier: "B", text: "Ohhhhh ! La pièce magique !", scene: "Jacquouille devant la télé.", why: "Émerveillement médiéval type.", vocab: [] },
 
-  // ─── COULOIRS DU TEMPS (15) ───
+  // ─── COULOIRS DU TEMPS (originaux 15, +11 promus = 26) ───
   { id: "v2-q01", m: "v2", chr: "Jacquart", tier: "A", text: "Je devais jouer au golf et je me retrouve en pleine guerre de Cent Ans.", scene: "Jacquart téléporté.", why: "Plainte ultime.", vocab: [{ w: "guerre de Cent Ans", d: "1337-1453" }] },
   { id: "v2-q02", m: "v2", chr: "Jacquouille", tier: "S", text: "Arrêtez votre chariotte ! Messire veut glairer !", scene: "Pause pipi.", why: "Dans le top 3 des répliques V2.", vocab: [{ w: "chariotte", d: "voiture" }, { w: "glairer", d: "uriner (argot médiéval)" }] },
   { id: "v2-q04", m: "v2", chr: "Jacquouille", tier: "S", text: "Oh, le fillot ! Il a été changé en boule de merdasse !", scene: "Jacquouille moque Jacquart.", why: "« Boule de merdasse » à mémoriser.", vocab: [{ w: "fillot", d: "fils, garçon" }, { w: "merdasse", d: "merde augmentatif" }] },
@@ -141,8 +179,20 @@ export const quotes: Quote[] = [
   { id: "v2-q39", m: "v2", chr: "Jacquouille", tier: "A", text: "Messire, messire ! J'ai trouvé le remède contre le pourrissement... LA PÂTE À DENT !", scene: "Découverte du dentifrice.", why: "« Pâte à dent » entrera dans l'usage.", vocab: [{ w: "pâte à dent", d: "dentifrice (déformation)" }, { w: "pourrissement", d: "carie" }] },
   { id: "v2-q44", m: "v2", chr: "Jacquart", tier: "A", text: "Mais dehors, les romanos !", scene: "Jacquart excédé.", why: "Réplique cinglante.", vocab: [{ w: "romano", d: "péjoratif (gitan)" }] },
   { id: "v2-q49", m: "v2", chr: "Jacquouille", tier: "B", text: "Tu es amichée comme une belle pomme, la belle Ginette.", scene: "Compliment à Ginette.", why: "« Amichée comme une pomme ».", vocab: [{ w: "amichée", d: "bien mise, parée" }] },
+  // ── Wave 4d expansion (2026-04) — promoted from quote-candidates.ts ──
+  { id: "v2-q50", m: "v2", chr: "Godefroy", tier: "A", text: "Allons en chariotte de feu, par les couloirs du temps !", scene: "Godefroy lance le voyage temporel.", why: "Leitmotiv du titre du film.", vocab: [{ w: "chariotte", d: "voiture (déformation médiévale)" }] },
+  { id: "v2-q51", m: "v2", chr: "Godefroy", tier: "A", text: "Au galop, mon Jacquouille !", scene: "Ordre récurrent.", why: "Court, droppable pour démarrer une action.", vocab: [{ w: "galop", d: "allure rapide d'un cheval" }] },
+  { id: "v2-q52", m: "v2", chr: "Godefroy", tier: "S", text: "Mon descendant est devenu un beuf !", scene: "Godefroy constate la transformation de Jacquart.", why: "Insulte canonique pour Jacquart.", vocab: [{ w: "beuf", d: "déformation médiévale de bœuf" }] },
+  { id: "v2-q53", m: "v2", chr: "Jacquouille", tier: "A", text: "Ouïche !", scene: "Petit cri-juron caractéristique.", why: "Court, percutant.", vocab: [] },
+  { id: "v2-q54", m: "v2", chr: "Godefroy", tier: "S", text: "Le grimoire ! Le grimoire de Montmirail !", scene: "Godefroy retrouve le livre magique.", why: "Éponyme de l'app, sacré.", vocab: [{ w: "grimoire", d: "livre de magie" }] },
+  { id: "v2-q55", m: "v2", chr: "Godefroy", tier: "S", text: "Sus aux Anglois !", scene: "Cri de guerre médiéval anti-anglais.", why: "Forme archaïque culte.", vocab: [{ w: "sus", d: "à l'attaque (médiéval)" }, { w: "Anglois", d: "Anglais (forme ancienne)" }] },
+  { id: "v2-q56", m: "v2", chr: "Jacquart", tier: "A", text: "Saperlipopette !", scene: "Juron Jacquart-suranné.", why: "Registre vieillot-bourgeois parfait.", vocab: [{ w: "Saperlipopette", d: "juron familier vieilli" }] },
+  { id: "v2-q57", m: "v2", chr: "Godefroy", tier: "A", text: "Tu pues le bouc, Jacquouille !", scene: "Godefroy reproche l'odeur.", why: "Insulte olfactive médiévale parfaite.", vocab: [{ w: "bouc", d: "mâle de la chèvre, animal puant" }] },
+  { id: "v2-q58", m: "v2", chr: "Jacquart", tier: "B", text: "Il faut que ça cesse, ce ramdam !", scene: "Jacquart énervé par le bruit.", why: "Mot Jacquart-petit-bourgeois.", vocab: [{ w: "ramdam", d: "vacarme, désordre (argot)" }] },
+  { id: "v2-q59", m: "v2", chr: "Godefroy", tier: "A", text: "Quelle ribambelle de cuistres !", scene: "Godefroy face à un groupe.", why: "Insulte collective rare et élégante.", vocab: [{ w: "ribambelle", d: "longue suite, foule" }, { w: "cuistre", d: "pédant grossier" }] },
+  { id: "v2-q60", m: "v2", chr: "Godefroy", tier: "A", text: "Mortebleu, ils ont tout chamboulé !", scene: "Godefroy découvre les changements.", why: "Combo médiéval (Mortebleu) + moderne (chamboulé).", vocab: [{ w: "Mortebleu", d: "juron médiéval-classique" }, { w: "chamboulé", d: "bouleversé (familier)" }] },
 
-  // ─── LA RÉVOLUTION (10) ───
+  // ─── LA RÉVOLUTION (originaux 10, +9 promus = 19) ───
   { id: "v3-q01", m: "v3", chr: "Godefroy", tier: "S", text: "Que trépasse si je faiblis !", scene: "La devise.", why: "LA devise. Sacrée.", vocab: [{ w: "trépasser", d: "mourir" }, { w: "faiblir", d: "perdre courage" }] },
   { id: "v3-q02", m: "v3", chr: "Godefroy", tier: "A", text: "Je ne connais pas la peur.", scene: "Bravoure de Godefroy.", why: "Court, utile.", vocab: [] },
   { id: "v3-q03", m: "v3", chr: "Godefroy", tier: "A", text: "C'est grande menterie !", scene: "Godefroy dénonce.", why: "« Menterie » à reprendre.", vocab: [{ w: "menterie", d: "mensonge (ancien)" }] },
@@ -153,6 +203,16 @@ export const quotes: Quote[] = [
   { id: "v3-q15", m: "v3", chr: "Jacquouille", tier: "A", text: "Je ne suis point une couille !", scene: "Jacquouille s'indigne.", why: "Punchline finale.", vocab: [] },
   { id: "v3-q16", m: "v3", chr: "Jacquouille", tier: "A", text: "Je ne suis plus un serf ! Je suis libre ! Vive la Révolution !", scene: "Libération.", why: "À crier debout.", vocab: [{ w: "serf", d: "paysan attaché à la terre" }] },
   { id: "v3-q17", m: "v3", chr: "Jacquouille", tier: "B", text: "Tiens, voilà du boudin !", scene: "Jacquouille chante.", why: "Chant de la Légion.", vocab: [{ w: "boudin", d: "charcuterie au sang" }] },
+  // ── Wave 4d expansion (2026-04) — promoted from quote-candidates.ts ──
+  { id: "v3-q18", m: "v3", chr: "Descendant", tier: "A", text: "Vive la République !", scene: "Cri révolutionnaire.", why: "Court et droppable, contexte révolutionnaire.", vocab: [] },
+  { id: "v3-q19", m: "v3", chr: "Jacquouille", tier: "A", text: "Citoyen Jacquouille, citoyen !", scene: "Jacquouille adopte le langage révolutionnaire.", why: "Renommage de soi, transformation iconique.", vocab: [{ w: "citoyen", d: "titre républicain post-1789" }] },
+  { id: "v3-q20", m: "v3", chr: "Jacquouille", tier: "A", text: "À la lanterne, les aristos !", scene: "Slogan révolutionnaire repris.", why: "Slogan culte 1789 + voix Jacquouille.", vocab: [{ w: "aristos", d: "aristocrates (péjoratif)" }] },
+  { id: "v3-q21", m: "v3", chr: "Godefroy", tier: "A", text: "Que mort s'ensuive !", scene: "Variante de la devise.", why: "Forme courte et solennelle.", vocab: [] },
+  { id: "v3-q22", m: "v3", chr: "Godefroy", tier: "A", text: "C'est diabolique, ce machin !", scene: "Godefroy face à la technologie.", why: "Anachronisme « machin » dans la bouche médiévale.", vocab: [{ w: "diabolique", d: "qui vient du diable" }] },
+  { id: "v3-q23", m: "v3", chr: "Jacquouille", tier: "A", text: "Bordel de merdasse !", scene: "Combo juron classique.", why: "Tier A, écho à v2-q04.", vocab: [{ w: "merdasse", d: "merde augmentatif" }] },
+  { id: "v3-q24", m: "v3", chr: "Jacquouille", tier: "S", text: "Liberté, égalité, fraternité, mortecouille !", scene: "Devise républicaine version Jacquouille.", why: "Devise + juron médiéval = pure Jacquouille V3.", vocab: [{ w: "mortecouille", d: "juron médiéval inventé" }] },
+  { id: "v3-q25", m: "v3", chr: "Godefroy", tier: "A", text: "Pousse-toi de là, manant !", scene: "Ordre méprisant.", why: "Court, droppable, médiéval pur.", vocab: [{ w: "manant", d: "paysan, roturier" }] },
+  { id: "v3-q26", m: "v3", chr: "Godefroy", tier: "A", text: "Crénom !", scene: "Juron médiéval-classique.", why: "Court et droppable.", vocab: [{ w: "Crénom", d: "juron familier (contraction de « sacré nom »)" }] },
 ];
 
 // ─────────────────────────────────────────────────────────────────
