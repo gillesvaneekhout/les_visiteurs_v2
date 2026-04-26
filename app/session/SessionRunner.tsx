@@ -29,6 +29,7 @@ import { HUD } from "@/components/HUD";
 import { useRationToday } from "@/lib/hooks/useRationToday";
 import { quotes } from "@/lib/seed/quotes";
 import {
+  getIntrusExercise,
   isCharabiaCandidate,
   reorderForCharabiaSlot,
   reorderForFragmentSlot,
@@ -42,6 +43,7 @@ import { ExCharabia } from "./exercises/ExCharabia";
 import { ExCloze } from "./exercises/ExCloze";
 import { ExFragment } from "./exercises/ExFragment";
 import { ExHalfPlusWho } from "./exercises/ExHalfPlusWho";
+import { ExIntrus } from "./exercises/ExIntrus";
 import { ExType } from "./exercises/ExType";
 import { Outro } from "./Outro";
 import { Verdict } from "./Verdict";
@@ -154,6 +156,34 @@ export function SessionRunner() {
       <ExCharabia
         quoteId={currentQuoteId}
         onAnswer={(ok) => answer(currentQuoteId, ok, currentTarget)}
+      />
+    );
+  } else if (step === 4 && getIntrusExercise(ration.ration_id) !== null) {
+    // Wave 6c: slot 4 is L'Intrus when at least one puzzle exists in
+    // the catalogue. Unlike all other slots, Intrus is NOT
+    // quote-driven — the puzzle is its own unit, picked
+    // deterministically from ration_id. The slot-4 quoteId from the
+    // ration is intentionally unused by this exercise (it's still
+    // recorded for stats — we use the slot quoteId as the `target`
+    // sent to answer() so per-quote progress tracking continues to
+    // work, even though the player never saw that quote in this
+    // slot).
+    //
+    // The 2nd onAnswer arg carries { theme, explanation } from the
+    // exercise. We fold it into a VerdictLecture with an `intrus`
+    // field so the verdict drawer's Intrus reveal panel can render —
+    // theme + explanation shown on BOTH success and miss because the
+    // player needs the "ah-ha" either way.
+    body = (
+      <ExIntrus
+        rationId={ration.ration_id}
+        onAnswer={(ok, payload) =>
+          answer(currentQuoteId, ok, "", {
+            full: "",
+            who: "",
+            intrus: payload,
+          })
+        }
       />
     );
   } else if (step >= 2 && step <= 4) {

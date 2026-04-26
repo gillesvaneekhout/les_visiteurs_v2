@@ -75,6 +75,14 @@ interface SessionState {
 export interface VerdictLecture {
   full: string;
   who: string;
+  /**
+   * Optional Intrus-specific reveal payload (Wave 6c). When present, the
+   * Verdict drawer shows the theme + explanation in place of the standard
+   * "lecture" panel — works for both success and miss because the
+   * Intrus exercise has no single "exact line" to surface in the
+   * standard target panel; the explanation IS the reveal.
+   */
+  intrus?: { theme: string; explanation: string };
 }
 
 export interface VerdictPayload {

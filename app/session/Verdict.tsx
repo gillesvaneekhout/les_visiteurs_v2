@@ -29,8 +29,19 @@ interface VerdictProps {
   ok: boolean;
   /** The exact target line — shown in the "la parole exacte" panel on miss. */
   target: string;
-  /** Optional: full quote + speaker. Shows the "lecture" panel on success. */
-  lecture: { full: string; who: string } | null;
+  /**
+   * Optional: full quote + speaker. Shows the "lecture" panel on success.
+   * For Intrus puzzles, also carries an optional `intrus` field with
+   * theme + explanation that replaces the standard lecture panel and
+   * shows on BOTH success and miss.
+   */
+  lecture:
+    | {
+        full: string;
+        who: string;
+        intrus?: { theme: string; explanation: string };
+      }
+    | null;
   /**
    * Quote ID being verdicted — used to look up the original-film clip
    * in audio-urls. When the drawer opens we autoplay the quote audio
@@ -103,7 +114,12 @@ export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) 
 
   // Show the "la parole en entier" panel only on success AND if we have
   // a lecture payload. On miss we already show the right answer.
-  const showLecture = ok && lecture;
+  // Intrus puzzles override this: they have their own reveal panel that
+  // shows on both success and miss (because the player needs to know
+  // the theme either way).
+  const isIntrus = Boolean(lecture?.intrus);
+  const showStandardLecture = ok && lecture && !isIntrus;
+  const showIntrusPanel = isIntrus;
 
   return (
     <motion.div
@@ -138,7 +154,7 @@ export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) 
       />
 
       {/* The lecture — full quote with highlighted answer (success only) */}
-      {showLecture && (
+      {showStandardLecture && (
         <div className="mb-3 border-b border-gr-gold/20 px-1 pb-3">
           <div className="mb-1.5 text-center font-display text-[9.5px] uppercase tracking-rune-wide text-gr-vellum-dim">
             ◆ La parole, en entier
@@ -148,6 +164,25 @@ export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) 
           </div>
           <div className="mt-1.5 text-center text-[11px] italic text-gr-vellum-dim">
             — {lecture!.who}, dans la voix
+          </div>
+        </div>
+      )}
+
+      {/* Intrus reveal — theme + explanation. Shows on BOTH success and
+          miss because the player needs the "ah-ha" either way. Replaces
+          both the standard lecture panel (success branch) AND the "parole
+          exacte" panel (miss branch — for Intrus there's no single line
+          to surface, the explanation IS the reveal). */}
+      {showIntrusPanel && (
+        <div className="mb-3 border-b border-gr-gold/20 px-1 pb-3">
+          <div className="mb-1.5 text-center font-display text-[9.5px] uppercase tracking-rune-wide text-gr-vellum-dim">
+            ◆ Le thème
+          </div>
+          <div className="t-quote text-center text-lg leading-snug text-gr-vellum">
+            {lecture!.intrus!.theme}
+          </div>
+          <div className="mt-2 text-[12.5px] leading-relaxed text-gr-vellum-dim">
+            {lecture!.intrus!.explanation}
           </div>
         </div>
       )}
@@ -179,8 +214,11 @@ export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) 
         </div>
       </div>
 
-      {/* On miss: show the exact correct answer + speaker (issue #10) */}
-      {!ok && target && (
+      {/* On miss: show the exact correct answer + speaker (issue #10).
+          Skipped for Intrus because the Intrus reveal panel above
+          already shows the theme + explanation, which IS the reveal —
+          there's no single "right line" to display alongside it. */}
+      {!ok && target && !isIntrus && (
         <div
           className="mt-3 rounded-sharp border-l-2 border-gr-blood-bright px-3 py-2.5"
           style={{
