@@ -59,9 +59,13 @@ export function ExFragment({ quoteId, onAnswer }: ExFragmentProps) {
         >
           {ex.fragment}
         </div>
-        <div className="mt-1 text-xs italic text-gr-vellum-dim">
-          « vieux français »
-        </div>
+        {/*
+          Subtitle was hardcoded to "vieux français" in Wave 1b when the
+          fragment was always Jacquouille's "glairer". Now that the
+          fragment word comes from the active quote's curated punch word
+          (which can be modern, like "défenestré" or "twister"), that
+          label was misleading. Dropped — let the word speak for itself.
+        */}
         {/*
           "Écouter la voix" button — Wave 4c.
           Only renders when there's actually audio for this quote in

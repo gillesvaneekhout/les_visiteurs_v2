@@ -70,6 +70,21 @@ export function SoloHome() {
       // on grain::after which needs `relative`.
       className="tx-night grain relative mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden"
     >
+      {/* ── Brand bar ──
+        Tiny "LE GRIMOIRE" wordmark on home so users coming back from
+        deep pages (compagnie/new, compagnie/join, settings) immediately
+        know they've landed back on the homepage. The HUD below has
+        streak/xp/rank/settings but no app-name signal — addressed here.
+      */}
+      <div
+        className="flex items-center justify-center border-b border-gr-gold/10 bg-gr-coal px-4 py-1.5"
+        aria-hidden
+      >
+        <span className="font-display text-[10px] font-black uppercase tracking-rune-wide text-gr-vellum-dim">
+          ⚜ Le Grimoire
+        </span>
+      </div>
+
       {/* ── Top HUD strip — Wave 2 wires real numbers ── */}
       <header className="flex items-center justify-between border-b border-gr-gold/20 bg-gradient-to-b from-gr-ink-2 to-gr-coal px-4 py-2">
         <div className="flex items-center gap-3 text-gr-gold">

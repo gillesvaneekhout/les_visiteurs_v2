@@ -43,7 +43,7 @@ interface SettingsFormProps {
 
 type FormValues = Pick<
   Profile,
-  "voice_pref" | "notifs_on" | "ration_hour"
+  "voice_pref" | "notifs_on" | "ration_hour" | "display_name"
 >;
 
 export function SettingsForm({ userEmail }: SettingsFormProps) {
@@ -66,6 +66,7 @@ export function SettingsForm({ userEmail }: SettingsFormProps) {
       voice_pref: "jacquouille",
       notifs_on: true,
       ration_hour: 20,
+      display_name: "",
     },
   });
 
@@ -75,6 +76,7 @@ export function SettingsForm({ userEmail }: SettingsFormProps) {
       setValue("voice_pref", profile.voice_pref);
       setValue("notifs_on", profile.notifs_on);
       setValue("ration_hour", profile.ration_hour);
+      setValue("display_name", profile.display_name);
     }
   }, [profile, setValue]);
 
@@ -84,6 +86,7 @@ export function SettingsForm({ userEmail }: SettingsFormProps) {
   const voicePref = watch("voice_pref");
   const notifsOn = watch("notifs_on");
   const rationHour = watch("ration_hour");
+  const displayName = watch("display_name");
 
   // ── Auto-save helper — debounce-less PATCH. Each change is its own commit. ──
   const save = async (patch: Partial<FormValues>) => {
@@ -141,6 +144,33 @@ export function SettingsForm({ userEmail }: SettingsFormProps) {
           </div>
         ) : (
           <>
+            {/* ── Display name ──
+              PATCHes on blur (not on every keystroke) so we don't spam
+              the API while typing. Empty value reverts to the previously
+              saved value to avoid clearing the name accidentally. The
+              API enforces min(1)/max(40); the input mirrors those.
+            */}
+            <Row label="Le nom" sub="Comme on t'appellera dans la compagnie">
+              <input
+                type="text"
+                value={displayName ?? ""}
+                onChange={(e) => setValue("display_name", e.target.value)}
+                onBlur={(e) => {
+                  const v = e.target.value.trim();
+                  if (!v || v === profile?.display_name) return;
+                  if (v.length > 40) {
+                    toast.error("40 caractères, pas un de plus.");
+                    return;
+                  }
+                  save({ display_name: v });
+                }}
+                maxLength={40}
+                placeholder="Ton nom"
+                aria-label="Nom d'affichage"
+                className="w-32 rounded-sharp border border-gr-gold/30 bg-gr-ink-2 px-2 py-1.5 text-right text-xs text-gr-gold-bright outline-none focus:border-gr-gold"
+              />
+            </Row>
+
             {/* ── Voice preference ── */}
             <Row
               label="La voix"
