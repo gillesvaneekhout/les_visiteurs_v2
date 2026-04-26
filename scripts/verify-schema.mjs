@@ -86,3 +86,27 @@ await q("7. Realtime publication includes feed_events (Wave 2a)", `
   WHERE pubname = 'supabase_realtime'
   ORDER BY tablename;
 `);
+
+await q("8. push_subscriptions table + RLS + policies (Wave 4a)", `
+  SELECT
+    (SELECT COUNT(*) FROM information_schema.tables
+       WHERE table_schema = 'public' AND table_name = 'push_subscriptions')        AS table_exists,
+    (SELECT relrowsecurity FROM pg_class c
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'public' AND c.relname = 'push_subscriptions')             AS rls_enabled,
+    (SELECT COUNT(*) FROM pg_policies
+       WHERE schemaname = 'public' AND tablename = 'push_subscriptions')            AS policy_count;
+`);
+
+await q("9. Push cron jobs registered (Wave 4a)", `
+  SELECT jobname, schedule, command
+  FROM cron.job
+  WHERE jobname IN ('push-ration-time', 'push-reengagement')
+  ORDER BY jobname;
+`);
+
+await q("10. trigger_push_jobs helper exists (Wave 4a)", `
+  SELECT routine_name FROM information_schema.routines
+  WHERE routine_schema = 'public'
+    AND routine_name = 'trigger_push_jobs';
+`);
