@@ -21,14 +21,25 @@ server if you already have `npm run dev` running.
 | `login.spec.ts` | Login form renders, validates email, submits, success message | none |
 | `redirects.spec.ts` | Gated routes (`/`, `/onboarding`, `/session`, `/settings`) redirect to `/login` when unauth | none |
 | `health.spec.ts` | `/api/health` returns `supabase_configured: true`, manifest serves | none |
-| `pwa.spec.ts` | Manifest has correct shape, icons exist, fonts load | none |
+| `auth-flow.spec.ts` | Onboarding 4-card flow + `/settings` form render | hermetic test user |
+| `session.spec.ts` | 6-exercise loop, both passing (TENUE) and failing (ROMPUE) outros | hermetic test user |
+| `profile-api.spec.ts` | `/api/profile` GET + PATCH round-trip + 400 on unknown fields | hermetic test user |
 
-## What's NOT covered yet (Wave 1c-2)
+## Hermetic test users
 
-Authed flows: onboarding, session loop, settings save. These need a
-test-user helper that creates a Supabase user via the admin API and
-signs them in. Stub at `e2e/auth-helpers.ts` — implementation lives in
-Wave 1c-2 alongside the real-API hookups.
+`e2e/auth-helpers.ts` provides a Playwright `authed` fixture. Each
+authed spec gets a freshly-created throwaway user (`pw-<ms>-<rand>@grimoire.test`)
+who's deleted in the fixture's afterEach. No user state leaks across runs.
+
+The auth happens via Supabase's password-grant REST endpoint plus a
+direct cookie injection — see the file header for why we bypass the
+magic-link verify URL in tests.
+
+Required env vars (in `.env.local` — gitignored):
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
 
 ## Browsers
 
