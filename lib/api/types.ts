@@ -260,3 +260,31 @@ export type ApiError = {
   /** Optional human-readable message in French. */
   message?: string;
 };
+
+// ─────────────────────────────────────────────────────────────────
+// Phase 4b — Email invites (Resend)
+// ─────────────────────────────────────────────────────────────────
+//
+// POST /api/email/invite
+//   Body: { to, compagnie_id }
+//   Sends a compagnie invite email to a chosen recipient. The caller
+//   must be an authenticated member of the compagnie referenced by
+//   compagnie_id. The email contains the compagnie name, sigil, the
+//   5-letter invite code, and a deep-link to /compagnie/join?code=...
+//
+//   When RESEND_API_KEY is unset, the route DEGRADES gracefully:
+//   `sent: false` is returned and a warning line is logged. The route
+//   still 200s — the FE can show a "no email configured" toast or
+//   silently treat it as a no-op. This is the dev-experience the build
+//   needs while the API key isn't provisioned yet.
+//
+export type PostEmailInviteRequest = {
+  to: string;
+  compagnie_id: string;
+};
+export type PostEmailInviteResponse = {
+  /** True if Resend accepted; false if RESEND_API_KEY unset (graceful degrade). */
+  sent: boolean;
+  /** The email ID from Resend (if sent). */
+  resend_id?: string;
+};
