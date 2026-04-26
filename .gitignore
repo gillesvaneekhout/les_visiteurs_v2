@@ -43,3 +43,8 @@ next-env.d.ts
 # Supabase CLI local state (we apply migrations via Dashboard in legacy mode)
 /supabase/.temp/
 /supabase/.branches/
+
+# Playwright E2E artefacts
+/playwright-report/
+/test-results/
+/playwright/.cache/
