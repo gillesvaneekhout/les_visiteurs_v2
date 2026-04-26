@@ -274,6 +274,36 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: {
+          created_at: string | null
+          endpoint: string
+          id: number
+          keys: Json
+          last_used_at: string | null
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          endpoint: string
+          id?: number
+          keys: Json
+          last_used_at?: string | null
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          endpoint?: string
+          id?: number
+          keys?: Json
+          last_used_at?: string | null
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -319,6 +349,10 @@ export type Database = {
       shares_compagnie_with: {
         Args: { p_other_user: string }
         Returns: boolean
+      }
+      trigger_push_jobs: {
+        Args: { p_job: string }
+        Returns: number
       }
     }
     Enums: {

@@ -288,3 +288,46 @@ export type PostEmailInviteResponse = {
   /** The email ID from Resend (if sent). */
   resend_id?: string;
 };
+
+// ─────────────────────────────────────────────────────────────────
+// Phase 4a — Web Push notifications
+// ─────────────────────────────────────────────────────────────────
+//
+// Subscription lifecycle:
+//   1. The PWA service worker calls PushManager.subscribe() with the
+//      VAPID public key. Browser returns a PushSubscription object.
+//   2. Client POSTs the JSON shape { endpoint, keys, user_agent? } to
+//      /api/push/subscribe — we upsert one row per (user_id, endpoint).
+//   3. On notification revocation / pushsubscriptionchange, the client
+//      DELETEs the stale endpoint and re-subscribes.
+//
+// Server-side jobs (ration push, J+2 re-engagement) read every row
+// for a target user and call web-push send. 410-Gone responses purge
+// the row automatically (subscription expired on the push service).
+//
+// The keys object mirrors the W3C Push API contract — both the public
+// auth secret AND the p256dh ECDH public key are needed to encrypt
+// payloads under VAPID. Neither is sensitive on its own.
+// ─────────────────────────────────────────────────────────────────
+
+// ─────────────────────────────────────────────────────────────────
+// POST /api/push/subscribe
+// ─────────────────────────────────────────────────────────────────
+export type PostPushSubscribeRequest = {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  user_agent?: string;
+};
+export type PostPushSubscribeResponse = { ok: true };
+
+// ─────────────────────────────────────────────────────────────────
+// DELETE /api/push/subscribe
+// ─────────────────────────────────────────────────────────────────
+export type DeletePushSubscribeRequest = { endpoint: string };
+export type DeletePushSubscribeResponse = { ok: true };
+
+// ─────────────────────────────────────────────────────────────────
+// POST /api/push/test  — manual smoke-test (calling user only)
+// ─────────────────────────────────────────────────────────────────
+export type PostPushTestRequest = { title?: string; body?: string };
+export type PostPushTestResponse = { sent: number };
