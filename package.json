@@ -15,7 +15,8 @@
     "e2e:headed": "playwright test --headed",
     "e2e:ui": "playwright test --ui",
     "cloze:check": "node scripts/validate-cloze-data.mjs",
-    "cloze:apply-iconic": "node scripts/apply-iconicity-flags.mjs"
+    "cloze:apply-iconic": "node scripts/apply-iconicity-flags.mjs",
+    "fakes:check": "node scripts/validate-plausible-fakes.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.2",

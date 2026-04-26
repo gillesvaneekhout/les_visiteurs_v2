@@ -31,6 +31,7 @@ import {
   type Quote,
 } from "@/lib/seed/quotes";
 import { clozeData } from "@/lib/seed/cloze-data";
+import { plausibleFakes } from "@/lib/seed/plausible-fakes";
 
 // ─────────────────────────────────────────────────────────────────
 // Shared helpers
@@ -171,11 +172,35 @@ export interface FragmentExercise {
 export function getFragmentExercise(quoteId: string): FragmentExercise {
   const target = lookup(quoteId);
   const word = punchWord(quoteId);
-  const distractors = pickDistractors(target, 3);
+
+  // Wave 6a: prefer authored plausible fakes — they sound like real lines
+  // from the films AND contain the iconic word, so the player can't just
+  // Ctrl-F to find the only option mentioning the word. Falls back to
+  // pickDistractors (other corpus quotes) for any quote that doesn't
+  // have authored fakes yet — known weak fallback, acceptable for the
+  // long tail until full coverage lands.
+  const fakeOptions = plausibleFakes[quoteId]?.fragmentDistractors;
+  let distractorOptions: Array<{ id: string; text: string; correct: false }>;
+  if (fakeOptions && fakeOptions.length === 3) {
+    // Synthetic IDs for fakes — kept stable so the option's `id` stays
+    // unique across renders. The session store only compares against
+    // `correct`, never the ID, so the synthetic prefix is safe.
+    distractorOptions = fakeOptions.map((text, i) => ({
+      id: `${quoteId}#fake${i}`,
+      text,
+      correct: false as const,
+    }));
+  } else {
+    distractorOptions = pickDistractors(target, 3).map((q) => ({
+      id: q.id,
+      text: q.text,
+      correct: false as const,
+    }));
+  }
 
   const options = shuffle([
-    { id: target.id, text: target.text, correct: true },
-    ...distractors.map((q) => ({ id: q.id, text: q.text, correct: false })),
+    { id: target.id, text: target.text, correct: true as const },
+    ...distractorOptions,
   ]);
 
   return {
@@ -237,19 +262,32 @@ export function getHalfPlusWhoExercise(quoteId: string): HalfPlusWhoExercise {
   const firstHalf = target.text.slice(0, splitAt).trim();
   const realEnding = target.text.slice(splitAt).trim();
 
-  // 3 distractor endings — pull from same-character quotes preferred,
-  // truncated to a comparable length so options aren't obvious by size.
-  const distractorQuotes = pickDistractors(target, 3);
-  const distractors = distractorQuotes.map((q) => {
-    const split = findSplitIndex(q.text);
-    return {
-      id: q.id,
-      text: q.text.slice(split).trim(),
-      correct: false,
-    };
-  });
+  // Wave 6a: prefer authored plausible fake endings — they grammatically
+  // continue the same first half, so the player can't elimine on syntax
+  // alone (the old behaviour of slicing other corpus quotes left only
+  // ONE ending that fit the first half, making the exercise trivial).
+  // Falls back to corpus-slicing for quotes without authored fakes.
+  const fakeEndings = plausibleFakes[quoteId]?.halfPlusWhoDistractors;
+  let distractors: Array<{ id: string; text: string; correct: false }>;
+  if (fakeEndings && fakeEndings.length === 3) {
+    distractors = fakeEndings.map((text, i) => ({
+      id: `${quoteId}#fakeEnd${i}`,
+      text,
+      correct: false as const,
+    }));
+  } else {
+    const distractorQuotes = pickDistractors(target, 3);
+    distractors = distractorQuotes.map((q) => {
+      const split = findSplitIndex(q.text);
+      return {
+        id: q.id,
+        text: q.text.slice(split).trim(),
+        correct: false as const,
+      };
+    });
+  }
   const endings = shuffle([
-    { id: target.id, text: realEnding, correct: true },
+    { id: target.id, text: realEnding, correct: true as const },
     ...distractors,
   ]);
 
