@@ -1237,7 +1237,10 @@ export const clozeData: Record<string, ClozeFixture> = {
     blanks: [
       {
         answer: "nazi",
-        options: ["nazi", "fasciste", "bouseux", "voyou"],
+        // Audit: `bouseux` (yokel) and `voyou` (thug) are register-too-soft —
+        // a player elimines on intensity in 200 ms. Swap for matching-intensity
+        // epithets a 1992 ranter would actually scream at cops.
+        options: ["nazi", "fasciste", "tortionnaire", "SS"],
       },
     ],
     full: "MAIS LÂCHEZ-MOI, SALE NAZI !",
