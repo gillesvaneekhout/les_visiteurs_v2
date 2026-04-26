@@ -1,0 +1,314 @@
+/**
+ * SettingsForm — the réglages screen.
+ *
+ * Per the prototype's Settings component (screen-flows.jsx ~line 182).
+ * Items (in order):
+ *   - Voice preference (radio: Jacquouille / Godefroy / Mute)
+ *   - Notifications on/off (toggle)
+ *   - Ration hour (number picker, 6-23)
+ *   - Leave compagnie (placeholder for Wave 2 — disabled if no compagnie)
+ *   - Data export (placeholder — Wave 4)
+ *   - Sign out (calls supabase.auth.signOut())
+ *   - App version footer (hardcoded — package.json reads aren't trivial
+ *     in client components; kept simple for Wave 1b)
+ *
+ * State: react-hook-form for the form bits, mutating PATCH /api/profile
+ * via useUpdateProfile() on each change (auto-save, no submit button).
+ *
+ * Why auto-save?
+ *   The prototype shows immediate feedback on every toggle. If we had
+ *   a submit button users would forget to press it.
+ */
+
+"use client";
+
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  useProfile,
+  useUpdateProfile,
+} from "@/lib/hooks/useProfile";
+import type { Profile } from "@/lib/api/types";
+
+interface SettingsFormProps {
+  userEmail: string | null;
+}
+
+type FormValues = Pick<
+  Profile,
+  "voice_pref" | "notifs_on" | "ration_hour"
+>;
+
+export function SettingsForm({ userEmail }: SettingsFormProps) {
+  const router = useRouter();
+  const { data: profile, isLoading } = useProfile();
+  const updateProfile = useUpdateProfile();
+
+  // ── Form setup ──
+  // We use react-hook-form for `watch` + `setValue` only; each select/toggle
+  // is fully controlled and PATCHes on change. No `register` spread on the
+  // controls — would conflict with our explicit onChange handlers.
+  const { watch, setValue } = useForm<FormValues>({
+    defaultValues: {
+      voice_pref: "jacquouille",
+      notifs_on: true,
+      ration_hour: 20,
+    },
+  });
+
+  // Hydrate the form once the profile arrives.
+  useEffect(() => {
+    if (profile) {
+      setValue("voice_pref", profile.voice_pref);
+      setValue("notifs_on", profile.notifs_on);
+      setValue("ration_hour", profile.ration_hour);
+    }
+  }, [profile, setValue]);
+
+  // Watch the values so we can auto-PATCH on change. We only PATCH on
+  // *explicit* user actions (handler functions below) — watching is
+  // here for the rendered values.
+  const voicePref = watch("voice_pref");
+  const notifsOn = watch("notifs_on");
+  const rationHour = watch("ration_hour");
+
+  // ── Auto-save helper — debounce-less PATCH. Each change is its own commit. ──
+  const save = async (patch: Partial<FormValues>) => {
+    try {
+      await updateProfile.mutateAsync(patch);
+      toast.success("Sauvé.", { duration: 1500 });
+    } catch (e) {
+      toast.error(
+        e instanceof Error
+          ? e.message
+          : "Impossible de sauver pour le moment."
+      );
+    }
+  };
+
+  // ── Sign out ──
+  const handleSignOut = async () => {
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        toast.error(`Le camp tient bon : ${error.message}`);
+        return;
+      }
+      toast("À bientôt, mon bon seigneur.");
+      router.replace("/login");
+    } catch (e) {
+      toast.error(
+        e instanceof Error ? e.message : "Erreur inconnue."
+      );
+    }
+  };
+
+  return (
+    <main className="tx-night grain relative mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden">
+      {/* Top bar */}
+      <header className="flex items-center gap-2.5 border-b border-gr-gold/20 px-4 py-3">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          aria-label="Retour"
+          className="text-gr-vellum-dim hover:text-gr-gold-bright"
+        >
+          ←
+        </button>
+        <div className="flex-1 font-display text-[11px] font-black uppercase tracking-rune text-gr-gold-bright">
+          ◆ Réglages
+        </div>
+      </header>
+
+      <div className="flex-1 overflow-y-auto px-4 pb-8 pt-2 no-scrollbar">
+        {isLoading ? (
+          <div className="py-10 text-center text-sm italic text-gr-vellum-dim">
+            On déroule le parchemin…
+          </div>
+        ) : (
+          <>
+            {/* ── Voice preference ── */}
+            <Row
+              label="La voix"
+              sub="Qui te juge à chaque salve"
+            >
+              <select
+                value={voicePref}
+                onChange={(e) => {
+                  const v = e.target
+                    .value as Profile["voice_pref"];
+                  setValue("voice_pref", v);
+                  save({ voice_pref: v });
+                }}
+                className="rounded-sharp border border-gr-gold/30 bg-gr-ink-2 px-2 py-1.5 text-xs text-gr-gold-bright"
+              >
+                <option value="jacquouille">Jacquouille</option>
+                <option value="godefroy">Godefroy</option>
+                <option value="mute">Silence</option>
+              </select>
+            </Row>
+
+            {/* ── Notifications toggle ── */}
+            <Row
+              label="Le héraut"
+              sub="« Ohé, mon bon seigneur ! » à l'heure de la ration"
+            >
+              <Toggle
+                on={notifsOn}
+                onClick={() => {
+                  const v = !notifsOn;
+                  setValue("notifs_on", v);
+                  save({ notifs_on: v });
+                }}
+              />
+            </Row>
+
+            {/* ── Ration hour ── */}
+            <Row
+              label="L'heure"
+              sub="Quand sonne le héraut chaque jour"
+            >
+              <select
+                value={rationHour}
+                onChange={(e) => {
+                  const v = parseInt(e.target.value, 10);
+                  setValue("ration_hour", v);
+                  save({ ration_hour: v });
+                }}
+                className="rounded-sharp border border-gr-gold/30 bg-gr-ink-2 px-2 py-1.5 text-xs text-gr-gold-bright"
+              >
+                {Array.from({ length: 18 }, (_, i) => i + 6).map(
+                  (h) => (
+                    <option key={h} value={h}>
+                      {h.toString().padStart(2, "0")}:00
+                    </option>
+                  )
+                )}
+              </select>
+            </Row>
+
+            {/* ── Leave compagnie (Wave 2 placeholder) ── */}
+            <Row
+              label="La compagnie"
+              sub="Tu n'es dans aucune compagnie"
+            >
+              <button
+                type="button"
+                disabled
+                className="rounded-sharp border border-gr-blood-bright/40 bg-transparent px-2.5 py-1 font-display text-[11px] font-bold uppercase tracking-rune text-gr-blood-bright/60"
+                title="Disponible en Wave 2"
+              >
+                Lever le camp
+              </button>
+            </Row>
+
+            {/* ── Data export (Wave 4 placeholder) ── */}
+            <Row
+              label="Mes données"
+              sub="Exporter ton journal de quêtes"
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  toast(
+                    "Export — disponible en Wave 4. Patiente, mon bon seigneur."
+                  )
+                }
+                className="rounded-sharp border border-gr-gold/20 bg-transparent px-2.5 py-1 font-display text-[11px] font-bold uppercase tracking-rune text-gr-vellum-3"
+              >
+                Exporter
+              </button>
+            </Row>
+
+            {/* ── Compte / sign out ── */}
+            <Row
+              label="Compte"
+              sub={userEmail ?? "—"}
+            >
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="text-[11px] uppercase tracking-rune text-gr-vellum-dim hover:text-gr-gold-bright"
+              >
+                Déconnexion
+              </button>
+            </Row>
+
+            {/* Pull-quote in lieu of legal cruft */}
+            <div className="mt-8 rounded-card border border-dashed border-gr-gold/20 px-3.5 py-4 text-center">
+              <div className="text-[11.5px] italic leading-relaxed text-gr-vellum-dim">
+                « Quand on aime, on ne compte pas, mais quand on
+                n&apos;aime pas, on compte deux fois. »
+              </div>
+              <div className="mt-1.5 font-display text-[9.5px] uppercase tracking-rune text-gr-gold-deep">
+                — Frénégonde de Pouille
+              </div>
+            </div>
+
+            <div className="mt-3 text-center font-display text-[9.5px] uppercase tracking-rune text-gr-gold-deep">
+              v0.1 — Beta du Duché · Wave 1b
+            </div>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}
+
+/** Row — label + sublabel on the left, control on the right. */
+function Row({
+  label,
+  sub,
+  children,
+}: {
+  label: string;
+  sub?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-2 border-b border-gr-gold/10 py-3">
+      <div className="flex-1">
+        <div className="text-[13.5px] text-gr-vellum">{label}</div>
+        {sub && (
+          <div className="mt-0.5 text-[10.5px] italic text-gr-vellum-dim">
+            {sub}
+          </div>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Toggle — gold-on-leather pill. */
+function Toggle({
+  on,
+  onClick,
+}: {
+  on: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      role="switch"
+      aria-checked={on}
+      className="flex h-6 w-10 cursor-pointer items-center rounded-full border p-[2px] transition-colors"
+      style={{
+        background: on ? "rgba(233,185,73,0.4)" : "rgba(0,0,0,0.5)",
+        borderColor: on ? "#E9B949" : "rgba(233,185,73,0.2)",
+        justifyContent: on ? "flex-end" : "flex-start",
+      }}
+    >
+      <div
+        className="h-[18px] w-[18px] rounded-full"
+        style={{ background: on ? "#FFD66B" : "#8C7A4A" }}
+      />
+    </button>
+  );
+}

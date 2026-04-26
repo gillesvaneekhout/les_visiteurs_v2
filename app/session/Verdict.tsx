@@ -1,0 +1,177 @@
+/**
+ * Verdict drawer — slides up from the bottom after each exercise.
+ *
+ * Shows:
+ *   - corner wax-mark (gold or red)
+ *   - "lecture" panel: full quote with capitalized words highlighted
+ *     (only on success, only if a `lecture` payload was passed)
+ *   - speaker reaction line from the voice bank
+ *   - if the user missed: a "la parole exacte" panel with the right answer
+ *   - a "continue" button
+ *
+ * Animation:
+ *   framer-motion translates the panel up from y=100% with opacity 0,
+ *   spring physics. Tapping "Continuer" calls onNext which the parent
+ *   uses to clear the verdict and advance the step.
+ */
+
+"use client";
+
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/Button";
+import { Sigil } from "@/components/Sigil";
+import { pickVoice, type VoiceLine } from "@/lib/seed/voice";
+import { useMemo } from "react";
+
+interface VerdictProps {
+  ok: boolean;
+  /** The exact target line — shown in the "la parole exacte" panel on miss. */
+  target: string;
+  /** Optional: full quote + speaker. Shows the "lecture" panel on success. */
+  lecture: { full: string; who: string } | null;
+  onNext: () => void;
+}
+
+export function Verdict({ ok, target, lecture, onNext }: VerdictProps) {
+  // Pick a reaction line. We memo by `ok` so re-renders don't shuffle
+  // the line mid-display; the user sees one consistent reaction per
+  // verdict.
+  const reaction: VoiceLine = useMemo(
+    () =>
+      ok
+        ? pickVoice("success_quick")
+        : pickVoice("fail_soft"),
+    [ok]
+  );
+
+  // Highlight ALL-CAPS multi-letter words within the lecture text — these
+  // are the cloze answers, the words the user just slotted in.
+  const renderHilite = (text: string) => {
+    const parts = text.split(/(\b[A-ZÉÈÀÊÎÔÛÇ]{3,}\b)/);
+    return parts.map((p, i) =>
+      /^[A-ZÉÈÀÊÎÔÛÇ]{3,}$/.test(p) ? (
+        <span
+          key={i}
+          // Highlight: gold + gold underline. Reads as "this is the punch word."
+          style={{
+            color: "#FFD66B",
+            borderBottom: "2px solid #E9B949",
+            padding: "0 2px",
+          }}
+        >
+          {p}
+        </span>
+      ) : (
+        <span key={i}>{p}</span>
+      )
+    );
+  };
+
+  // Show the "la parole en entier" panel only on success AND if we have
+  // a lecture payload. On miss we already show the right answer.
+  const showLecture = ok && lecture;
+
+  return (
+    <motion.div
+      // Spring up from the bottom — fast enough not to feel laggy.
+      initial={{ y: "100%", opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      exit={{ y: "100%", opacity: 0 }}
+      transition={{ type: "spring", damping: 26, stiffness: 280 }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={ok ? "Verdict — réussite" : "Verdict — manqué"}
+      className="absolute inset-x-0 bottom-0 px-4 pb-6 pt-5"
+      style={{
+        background:
+          "linear-gradient(180deg, #1A130A 0%, #0E0905 100%)",
+        borderTop: `1px solid ${ok ? "rgba(233,185,73,0.55)" : "rgba(200,57,42,0.55)"}`,
+        boxShadow: ok
+          ? "0 -1px 0 rgba(255,214,107,0.18), 0 -10px 32px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,214,107,0.06)"
+          : "0 -1px 0 rgba(200,57,42,0.18), 0 -10px 32px rgba(0,0,0,0.7), inset 0 1px 0 rgba(200,57,42,0.05)",
+      }}
+    >
+      {/* Corner wax-mark — small dot above the drawer's top edge */}
+      <div
+        aria-hidden
+        className="absolute left-1/2 -top-2.5 h-4 w-4 -translate-x-1/2 rounded-full border border-gr-ink-2"
+        style={{
+          background: ok ? "#E9B949" : "#C8392A",
+          boxShadow: ok
+            ? "0 0 16px rgba(233,185,73,0.4)"
+            : "0 0 16px rgba(200,57,42,0.4)",
+        }}
+      />
+
+      {/* The lecture — full quote with highlighted answer (success only) */}
+      {showLecture && (
+        <div className="mb-3 border-b border-gr-gold/20 px-1 pb-3">
+          <div className="mb-1.5 text-center font-display text-[9.5px] uppercase tracking-rune-wide text-gr-vellum-dim">
+            ◆ La parole, en entier
+          </div>
+          <div className="t-quote text-center text-lg leading-snug text-gr-vellum">
+            {renderHilite(lecture!.full)}
+          </div>
+          <div className="mt-1.5 text-center text-[11px] italic text-gr-vellum-dim">
+            — {lecture!.who}, dans la voix
+          </div>
+        </div>
+      )}
+
+      {/* Reaction line — speaker sigil + voice line */}
+      <div className="flex items-center gap-3">
+        <div
+          className="grid h-12 w-12 place-items-center rounded-card"
+          style={{
+            background: "rgba(0,0,0,0.5)",
+            border: "1px solid rgba(255,214,107,0.28)",
+          }}
+        >
+          <Sigil name={reaction.who} size={36} />
+        </div>
+        <div className="flex-1">
+          <div
+            className="font-display text-[11px] font-black uppercase tracking-rune"
+            style={{ color: ok ? "#E9B949" : "#C4A867" }}
+          >
+            {reaction.who} {ok ? "· verdict" : "· erreur"}
+          </div>
+          <div
+            className="t-quote mt-0.5 text-lg leading-tight"
+            style={{ color: ok ? "#FFD66B" : "#E9C9A8" }}
+          >
+            {reaction.line}
+          </div>
+        </div>
+      </div>
+
+      {/* On miss: show the exact correct answer */}
+      {!ok && target && (
+        <div
+          className="mt-3 rounded-sharp border-l-2 border-gr-blood-bright px-3 py-2.5"
+          style={{
+            background: "rgba(200,57,42,0.08)",
+            border: "1px solid rgba(200,57,42,0.3)",
+            borderLeft: "2px solid #C8392A",
+          }}
+        >
+          <div className="text-[10px] uppercase tracking-rune text-gr-vellum-3">
+            ◆ La parole exacte
+          </div>
+          <div className="mt-0.5 font-display text-[15px] font-bold text-gr-gold-bright">
+            {target}
+          </div>
+        </div>
+      )}
+
+      <Button
+        variant="gold"
+        fullWidth
+        onClick={onNext}
+        className="mt-4"
+      >
+        {ok ? "✓ Continuer" : "Compris, mortecouille"}
+      </Button>
+    </motion.div>
+  );
+}
