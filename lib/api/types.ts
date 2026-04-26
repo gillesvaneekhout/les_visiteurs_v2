@@ -108,6 +108,150 @@ export type PostSessionResponse = {
 };
 
 // ─────────────────────────────────────────────────────────────────
+// Phase 2 — Compagnies (group of ≤5 friends)
+// ─────────────────────────────────────────────────────────────────
+
+/** Mirror of public.compagnies. */
+export type Compagnie = {
+  id: string;
+  name: string;
+  /** Single emoji/glyph for the compagnie crest. e.g. "⚜" "☥" "⚔" */
+  sigil: string;
+  /** 0-23 hour, when the daily push fires for this compagnie. */
+  ration_hour: number;
+  /** 5-letter UPPERCASE code (e.g. 'TWIST'). Unique. */
+  invite_code: string;
+  /** ISO timestamp. */
+  created_at: string;
+  /** auth.users.id of the leader. */
+  created_by: string | null;
+};
+
+/** A member of a compagnie. Joined with profile basics for UI rendering. */
+export type CompagnieMember = {
+  user_id: string;
+  display_name: string;
+  favorite_character: CharacterKey | null;
+  role: "leader" | "member";
+  /** ISO timestamp. */
+  joined_at: string;
+  /** Aggregated stats — populated by the leaderboard / preview routes. */
+  stats?: {
+    streak: number;
+    mastered_count: number;
+    rank_key: RankKey;
+  };
+};
+
+/** GET /api/compagnie — the user's current compagnie, or null. */
+export type GetCompagnieResponse = {
+  compagnie: Compagnie | null;
+  members: CompagnieMember[];
+};
+
+/** POST /api/compagnie — create a new compagnie. Creator becomes leader. */
+export type PostCompagnieRequest = {
+  name: string;
+  sigil: string;
+  ration_hour: number;
+};
+export type PostCompagnieResponse = {
+  compagnie: Compagnie;
+};
+
+/** GET /api/compagnie/[code] — preview a compagnie by invite code. */
+export type GetCompagniePreviewResponse = {
+  compagnie: Pick<Compagnie, "id" | "name" | "sigil" | "ration_hour">;
+  member_count: number;
+  /** True if the user is already a member. */
+  is_member: boolean;
+};
+
+/** POST /api/compagnie/[code]/join */
+export type PostCompagnieJoinResponse = {
+  compagnie: Compagnie;
+};
+
+/** DELETE /api/compagnie — leave the compagnie (or disband if leader+last). */
+export type DeleteCompagnieResponse = {
+  ok: true;
+};
+
+// ─────────────────────────────────────────────────────────────────
+// GET /api/compagnie/[id]/leaderboard
+// ─────────────────────────────────────────────────────────────────
+
+export type LeaderboardSort = "xp" | "streak" | "mastered";
+
+/** One row of the leaderboard. */
+export type LeaderboardEntry = {
+  user_id: string;
+  display_name: string;
+  favorite_character: CharacterKey | null;
+  /** XP is a running aggregate of session correct_count + bonuses. */
+  xp: number;
+  streak: number;
+  mastered_count: number;
+  rank_key: RankKey;
+  /** Position in the ranked list (1-indexed) for the requested sort. */
+  position: number;
+  /** True if this is the lanterne rouge (last place by sort). */
+  is_lanterne_rouge: boolean;
+};
+
+export type GetCompagnieLeaderboardResponse = {
+  sort: LeaderboardSort;
+  entries: LeaderboardEntry[];
+};
+
+// ─────────────────────────────────────────────────────────────────
+// GET /api/compagnie/[id]/feed
+// ─────────────────────────────────────────────────────────────────
+
+export type FeedEventKind = "mastery" | "fail" | "rank" | "duel" | "ration";
+
+/** One feed_event row, joined with the actor's display name. */
+export type FeedEvent = {
+  id: number;
+  kind: FeedEventKind;
+  actor_id: string;
+  actor_display_name: string;
+  /** Free-form payload — shape varies by kind. See README "feed_events". */
+  payload: Record<string, unknown>;
+  created_at: string;
+};
+
+export type GetCompagnieFeedResponse = {
+  events: FeedEvent[];
+  /** Cursor for the next page; null if no more. */
+  next_cursor: string | null;
+};
+
+// ─────────────────────────────────────────────────────────────────
+// Share cards — GET /api/share/[kind]
+// ─────────────────────────────────────────────────────────────────
+
+/**
+ * Share-card kinds. Each maps to a 1080×1920 PNG variant rendered
+ * by @vercel/og from a JSX template. Used for the WhatsApp paste.
+ */
+export type ShareCardKind = "sceau" | "streak" | "verdict" | "fail";
+
+/**
+ * Query string for the share endpoint. The endpoint reads `user`
+ * (display_name), `data` (kind-specific JSON), `rank_key`, and a
+ * cache-busting `t` (timestamp). Frontend assembles the URL; the
+ * server stays type-loose.
+ */
+export type ShareCardQuery = {
+  user: string;
+  rank_key?: RankKey;
+  /** JSON-encoded payload, kind-specific. */
+  data?: string;
+  t?: string;
+};
+
+// ─────────────────────────────────────────────────────────────────
 // Generic error envelope
 // ─────────────────────────────────────────────────────────────────
 /** Returned on any non-2xx response with a `message`. */
