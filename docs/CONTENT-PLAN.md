@@ -36,42 +36,41 @@ sacred) — it's that:
 
 ## Next concrete action
 
-**Build the AI cloze review pipeline** — `scripts/ai-cloze-review.mjs`.
+**Dispatch a subagent** to generate `docs/cloze-review-suggestions.md`.
+The full prompt template is at `prompts/cloze-review.md` — paste it
+into an `Agent({ subagent_type: "product-partner", run_in_background:
+true, prompt: ... })` call.
 
-Inputs:
+Inputs the subagent reads:
 - `lib/seed/quotes.ts` (41 quotes)
 - `lib/seed/cloze-data.ts` (41 cloze entries)
 
-For each quote, call Claude API to:
-1. **Critique the punch word**: is it the most quotable / memorable
-   word in the line, the one a fan would emphasize?
-2. **Critique the 3 distractors**: do they preserve register, syllable
-   shape, and grammatical form? Would they actually make a fan pause?
-3. **Suggest replacements** when warranted, with reasoning.
+For each quote, the subagent decides:
+1. **Punch word** — is it the right word to blank?
+2. **Distractors** — register, syllable shape, would-it-fool-a-fan?
+3. **Suggested replacements** when warranted.
 
-Output: `docs/cloze-review-suggestions.md` — one markdown section per
-quote with:
-- Quote text
-- Current cloze: `[answer] | [distractors]`
-- Critique
-- Suggested cloze (if changed)
-
+Output: `docs/cloze-review-suggestions.md` — one section per quote.
 Gilles reviews the markdown, accepts/rejects/edits, then a follow-up
-script applies accepted suggestions back into `lib/seed/cloze-data.ts`.
+script (`scripts/apply-cloze-review.mjs`, TODO) parses approved
+changes back into `lib/seed/cloze-data.ts`.
 
-**Pre-req**: `ANTHROPIC_API_KEY` in `.env.local` (currently empty in
-the example file). Owner-blocked.
+**Pre-req**: none. Subagent dispatch uses the same Claude that's
+already running the conversation. No SDK, no API key, no install.
+
+**Cost**: ~10-15 minutes wall time per full pass (41 quotes,
+batched concurrency in the subagent).
 
 ---
 
 ## Phases of this sub-project
 
-### Phase A — Cloze quality review (next, autonomous once ANTHROPIC_API_KEY is set)
-- `scripts/ai-cloze-review.mjs` — calls Claude API to critique each
-  entry. Outputs markdown.
-- Gilles reviews + edits the markdown.
-- `scripts/apply-cloze-review.mjs` — parses approved suggestions back
-  into `cloze-data.ts`. Idempotent.
+### Phase A — Cloze quality review (next, fully autonomous)
+- Dispatch a subagent with the prompt at `prompts/cloze-review.md`.
+  Outputs `docs/cloze-review-suggestions.md`.
+- Gilles reviews + edits the markdown in-place.
+- `scripts/apply-cloze-review.mjs` (TODO) — parses approved
+  suggestions back into `cloze-data.ts`. Idempotent.
 - `npm run cloze:check` to verify shape.
 
 ### Phase B — Corpus expansion (pair work)
@@ -168,6 +167,7 @@ Gilles confirmed: **plain TS file, no admin screen**. So:
 - `lib/seed/cloze-data.ts` — 41 cloze entries (Phase A reviews these)
 - `lib/seed/voice.ts` — voice-bank reactions (Phase C extends these)
 - `lib/seed/cloze-fixtures.ts` — DELETED in Wave 1c-2a (its job moved into cloze-data.ts)
+- `prompts/cloze-review.md` — subagent dispatch template for Phase A
 - `scripts/validate-cloze-data.mjs` — runs on `npm run cloze:check`
 - `supabase/migrations/0006_daily_ration_cron.sql` — has a corpus
   tuple inline; update when corpus grows
