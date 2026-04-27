@@ -26,6 +26,7 @@ import type {
   LeaderboardSort,
 } from "@/lib/api/types";
 import { ranks, type CharacterKey } from "@/lib/seed/quotes";
+import { isLive } from "@/lib/hooks/useHeartbeat";
 
 interface LeaderboardTableProps {
   entries: LeaderboardEntry[];
@@ -143,7 +144,17 @@ function LeaderboardRow({
                 : entry.position}
         </div>
 
-        <Sigil name={character} size={36} ring />
+        {/* Wave 7h: pass entry.avatar_url + live so the full
+            leaderboard matches the home widget — uploaded user
+            photos take priority over the character portrait, and
+            the green dot reflects 5-min heartbeat activity. */}
+        <Sigil
+          name={character}
+          size={36}
+          ring
+          photoUrl={entry.avatar_url}
+          live={isLive(entry.last_active_at)}
+        />
 
         <div className="min-w-0 flex-1">
           <div className="font-display text-sm font-bold text-gr-gold-bright">
