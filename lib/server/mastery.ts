@@ -5,26 +5,29 @@ import type { Database } from "@/lib/db.types";
 // ---------------------------------------------------------------------
 // Mastery state machine — pure rules + DB interaction.
 //
-// SEMANTIC INTERPRETATION OF THE LOCKED SCHEMA
+// CURRENT THRESHOLDS (Wave 7d — "fun + progress" pass)
+//   • Promote 'seen' → 'mastered' on 2 correct-in-a-row.
+//     No multi-day requirement — players need to feel real progress
+//     within a single session, not "come back tomorrow to see if it
+//     stuck".
+//   • Demote 'mastered' → 'seen' after 3 misses in a row.
+//     Generous — a single bad answer doesn't undo mastery.
 //
-// The README states:
-//   • Promote to 'mastered' when correct_count >= 3 across >= 2 distinct
-//     days, with no misses in the last 2 sessions.
-//   • Demote from 'mastered' to 'seen' after 3 misses in a row.
+// HISTORY
+//   Wave 1 originally required 3 correct + 2 distinct days. Gilles
+//   playtested with friends and found the mastery progression too slow
+//   (3 perfect sessions for the same quote across multiple days = real
+//   grind for what's a casual French-comedy game). The 2-streak/no-
+//   multi-day model lands faster wins without making mastery trivial
+//   (a single lucky guess still isn't enough).
 //
-// The mastery table only carries (correct_count, miss_count, state,
-// last_seen_at). We can't track "last 2 sessions" or "distinct days" at
-// the row granularity without auxiliary columns, but we CAN get the
-// product behaviour right by treating the two counters as STREAKS:
-//
-//   • correct_count: rolling streak of correct outcomes since the last
-//     miss. Resets to 0 on a miss. We additionally cap promotion on a
-//     date check so two corrects on the same day aren't enough.
-//   • miss_count:    rolling streak of misses since the last correct.
-//     Resets to 0 on a correct. ≥3 demotes if currently mastered.
-//
-// This is a deliberate, documented divergence from "literal totals" so
-// the locked schema can express the rules without a migration.
+// SCHEMA INTERPRETATION
+//   The mastery table only carries (correct_count, miss_count, state,
+//   last_seen_at). We treat the counters as STREAKS:
+//     • correct_count = rolling streak of corrects since last miss
+//     • miss_count    = rolling streak of misses since last correct
+//   This is a documented divergence from "literal totals" so the
+//   locked schema can express streak-based rules with no migration.
 // ---------------------------------------------------------------------
 
 /** A row from public.mastery typed against Database. */
@@ -58,27 +61,40 @@ export function dateKey(timestamptz: string | Date): string {
 }
 
 /**
+ * Threshold for promoting 'seen' → 'mastered'. Wave 1 was 3, Wave 7d
+ * lowered to 2 for the "fun + progress" pass. Exported so tests stay
+ * tied to the constant rather than a magic number.
+ */
+export const PROMOTE_CORRECT_STREAK = 2;
+
+/** Threshold for demoting 'mastered' → 'seen'. Stays at 3 — generous. */
+export const DEMOTE_MISS_STREAK = 3;
+
+/**
  * Decide whether `seen` → `mastered` should fire.
  *
  * Inputs reflect the row state AFTER the current outcome has been applied
  * (i.e. correct_count is post-increment, miss_count is post-reset).
+ *
+ * The lastSeenDate / todayDate args are kept on the function signature
+ * for future use (e.g. if we re-introduce a multi-day requirement) and
+ * to keep call sites stable, but we no longer use them for the promotion
+ * gate. Callers can pass any string.
  */
 export function shouldPromote(args: {
   state: MasteryRow["state"];
   correctCountAfter: number;
   missCountAfter: number;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   lastSeenDate: string;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   todayDate: string;
 }): boolean {
   if (args.state === "mastered") return false;
-  // Three correct in a row.
-  if (args.correctCountAfter < 3) return false;
-  // Reset by any miss in this streak — checked via miss_count = 0.
+  // N correct in a row (Wave 7d: N=2, was 3 in Wave 1).
+  if (args.correctCountAfter < PROMOTE_CORRECT_STREAK) return false;
+  // No miss in the streak — checked via miss_count = 0.
   if (args.missCountAfter !== 0) return false;
-  // Spread across at least two distinct days. The previous last_seen_date
-  // captures the day BEFORE we updated it, so if it differs from today we
-  // have multi-day evidence.
-  if (args.lastSeenDate === args.todayDate) return false;
   return true;
 }
 
@@ -88,7 +104,7 @@ export function shouldDemote(args: {
   missCountAfter: number;
 }): boolean {
   if (args.state !== "mastered") return false;
-  return args.missCountAfter >= 3;
+  return args.missCountAfter >= DEMOTE_MISS_STREAK;
 }
 
 // ─────────────────────────────────────────────────────────────────

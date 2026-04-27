@@ -160,10 +160,21 @@ export function SessionRunner() {
     // charabia-friendly quote here, but we still gate-check at render
     // time because (a) reorder may bail when no candidate exists, and
     // (b) defensive against any future ration shape.
+    //
+    // Wave 7d: pass the Charabia payload (word + real definition)
+    // via lecture.charabia so the verdict drawer can render a clear
+    // "Le mot signifie : …" reveal instead of the misleading
+    // "La parole exacte" panel that surfaced the quote text.
     body = (
       <ExCharabia
         quoteId={currentQuoteId}
-        onAnswer={(ok) => answer(currentQuoteId, ok, currentTarget)}
+        onAnswer={(ok, payload) =>
+          answer(currentQuoteId, ok, "", {
+            full: "",
+            who: "",
+            charabia: payload,
+          })
+        }
       />
     );
   } else if (step === 4 && getIntrusExercise(ration.ration_id) !== null) {

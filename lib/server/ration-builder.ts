@@ -299,18 +299,29 @@ export async function buildRationFor(
   const seen = await fetchSeenMap(supabase, userIds);
 
   // 3. Build pools from the static corpus.
-  const liveCorpus = corpus; // all 40 are live for now
+  const liveCorpus = corpus;
   const reviewPool: Quote[] = [];
   const newPool: Quote[] = [];
   for (const q of liveCorpus) {
     const m = seen.get(q.id);
     if (!m) {
+      // Truly never-seen: highest-priority "new" content.
       newPool.push(q);
     } else if (m.miss_count > 0) {
+      // Has open misses — needs review.
       reviewPool.push(q);
+    } else if (m.state !== "mastered") {
+      // Wave 7d: previously the "limbo" bucket (seen + correct + not
+      // mastered) was excluded from BOTH pools, which made daily
+      // variety collapse fast — once a quote got a single correct
+      // answer it disappeared from rotation entirely until something
+      // demoted it. Now we throw these into newPool so they keep
+      // coming back until they actually hit `mastered` state.
+      newPool.push(q);
     }
-    // else: seen with no misses — neither review nor new. Treated as
-    // "stable, leave alone for now" so we don't burn slot on it.
+    // else: state === "mastered" — leave alone. Player has earned
+    // the reprieve; the demote rule (3 misses in a row) will pull
+    // them back into reviewPool if they slip.
   }
   const easyPool = liveCorpus.filter((q) => q.tier === "S");
 
@@ -368,6 +379,71 @@ export async function buildRationFor(
     throw new Error("ration insert succeeded but row not visible on re-read");
   }
   return resultFromRow(written);
+}
+
+/**
+ * Regenerate today's ration with fresh quote_ids in-place.
+ *
+ * Wave 7d — added so players can hit "🎲 Nouvelle ration" and get a
+ * fresh 6-quote slate without breaking the daily-ration model.
+ *
+ * In-place UPDATE rather than DELETE+INSERT keeps the existing
+ * ration_id stable, so prior sessions referencing it via FK don't get
+ * orphaned — and we don't risk ON DELETE cascades on the sessions
+ * table (the streak/XP history depends on those rows existing).
+ *
+ * If no ration exists yet for (scope, date), falls back to the
+ * standard buildRationFor path so we still create a row.
+ */
+export async function regenerateRationFor(
+  supabase: SupabaseClient<Database>,
+  scope: RationScope,
+  date: Date | string,
+  options: { rng?: () => number } = {}
+): Promise<BuildRationResult> {
+  const dateStr = typeof date === "string" ? date : dateKeyInTz(date);
+  const existing = await readExistingRation(supabase, scope, dateStr);
+
+  if (!existing) {
+    // No row to refresh — defer to the build path (it'll INSERT).
+    return buildRationFor(supabase, scope, date, options);
+  }
+
+  // Recompute the seen map and pick fresh quotes. Same pool logic as
+  // buildRationFor — we just bypass the early-return short-circuit.
+  const userIds = await resolveScopeUserIds(supabase, scope);
+  const seen = await fetchSeenMap(supabase, userIds);
+  const liveCorpus = corpus;
+  const reviewPool: Quote[] = [];
+  const newPool: Quote[] = [];
+  for (const q of liveCorpus) {
+    const m = seen.get(q.id);
+    if (!m) newPool.push(q);
+    else if (m.miss_count > 0) reviewPool.push(q);
+    else if (m.state !== "mastered") newPool.push(q);
+  }
+  const easyPool = liveCorpus.filter((q) => q.tier === "S");
+
+  const picked = pickQuoteIds({
+    reviewPool,
+    newPool,
+    easyPool,
+    rng: options.rng,
+  });
+  const pickedQuotes = picked
+    .map((id) => liveCorpus.find((q) => q.id === id))
+    .filter((q): q is Quote => Boolean(q));
+  const theme = inferTheme(pickedQuotes);
+
+  const { data: updated, error: updateErr } = await supabase
+    .from("rations")
+    .update({ quote_ids: picked, theme })
+    .eq("id", existing.id)
+    .select("*")
+    .single();
+
+  if (updateErr) throw updateErr;
+  return resultFromRow(updated);
 }
 
 function resultFromRow(row: RationRow): BuildRationResult {

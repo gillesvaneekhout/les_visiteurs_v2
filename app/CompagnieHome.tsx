@@ -33,6 +33,7 @@ import { CompagnieHero } from "@/components/compagnie/CompagnieHero";
 import { useCompagnie } from "@/lib/hooks/useCompagnie";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useRationToday } from "@/lib/hooks/useRationToday";
+import { useRegenerateRation } from "@/lib/hooks/useRegenerateRation";
 import { ranks } from "@/lib/seed/quotes";
 import type { Compagnie, CompagnieMember } from "@/lib/api/types";
 
@@ -56,6 +57,11 @@ export function CompagnieHome({ compagnie, members }: CompagnieHomeProps) {
   // Today's ration — same as SoloHome. Compagnie rations are picked by
   // the cron job per-compagnie, so the API resolves it from the cookie.
   const { data: ration, isLoading: rationLoading } = useRationToday();
+  // Wave 7d: regenerate today's ration on demand (group scope = whole
+  // compagnie sees the new quotes too — that's intentional, "on en
+  // refait une ?"). Streak/XP credit only fires for the first session
+  // of the day per the streaks.ts logic, so this doesn't inflate.
+  const regenerate = useRegenerateRation();
 
   // We also re-poll compagnie data — it's already in the cache from the
   // parent's prefetch, but we keep the live binding so member stats
@@ -232,6 +238,20 @@ export function CompagnieHome({ compagnie, members }: CompagnieHomeProps) {
             ⚔ DÉGAINER LA RATION
           </Button>
         </Link>
+
+        {/* 🎲 Nouvelle ration — same widget as SoloHome. Group scope:
+            the regenerate refreshes the entire compagnie's daily
+            ration row, so all members see the new quotes on their
+            next /api/ration/today read. */}
+        <button
+          type="button"
+          onClick={() => regenerate.mutate()}
+          disabled={regenerate.isPending}
+          className="mb-3 flex w-full items-center justify-center gap-2 rounded-sharp border border-gr-gold/25 bg-gr-coal/40 px-4 py-2.5 font-display text-[11px] uppercase tracking-rune text-gr-vellum-dim transition hover:border-gr-gold-bright hover:text-gr-gold-bright disabled:opacity-50"
+        >
+          <span aria-hidden>🎲</span>
+          {regenerate.isPending ? "Tirage en cours…" : "Nouvelle ration"}
+        </button>
 
         {/* Le Grimoire entry — same CTA as on SoloHome. Browse-mode
             access to every quote / vocabulary entry / anachronism

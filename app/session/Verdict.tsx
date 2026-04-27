@@ -42,6 +42,7 @@ interface VerdictProps {
         who: string;
         intrus?: { theme: string; explanation: string };
         anachronism?: { medievalName: string; scene?: string };
+        charabia?: { word: string; real: string };
       }
     | null;
   /**
@@ -116,14 +117,17 @@ export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) 
 
   // Show the "la parole en entier" panel only on success AND if we have
   // a lecture payload. On miss we already show the right answer.
-  // Intrus + Anachronisme puzzles override this: they have their own
-  // reveal panels that show on both success and miss (the player needs
-  // the "ah-ha" either way).
+  // Intrus / Anachronisme / Charabia override this: they have their
+  // own reveal panels that show on both success and miss (the player
+  // needs the "ah-ha" either way).
   const isIntrus = Boolean(lecture?.intrus);
   const isAnachronism = Boolean(lecture?.anachronism);
-  const showStandardLecture = ok && lecture && !isIntrus && !isAnachronism;
+  const isCharabia = Boolean(lecture?.charabia);
+  const showStandardLecture =
+    ok && lecture && !isIntrus && !isAnachronism && !isCharabia;
   const showIntrusPanel = isIntrus;
   const showAnachronismPanel = isAnachronism;
+  const showCharabiaPanel = isCharabia;
 
   return (
     <motion.div
@@ -191,6 +195,31 @@ export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) 
         </div>
       )}
 
+      {/* Charabia reveal — Wave 7d. Show the word + the real
+          definition. Without this panel, missing a Charabia question
+          surfaced the source quote text under "La parole exacte"
+          which read as a non-sequitur (player picked a definition,
+          not a quote). Shows on success AND miss so the definition
+          gets reinforced either way. The {ok ? "✓" : "✗"} badge in
+          the corner reaction strip below makes the right/wrong
+          status unambiguous. */}
+      {showCharabiaPanel && (
+        <div className="mb-3 border-b border-gr-gold/20 px-1 pb-3">
+          <div className="mb-1.5 text-center font-display text-[9.5px] uppercase tracking-rune-wide text-gr-vellum-dim">
+            ◆ Le mot
+          </div>
+          <div className="t-quote text-center text-2xl font-black leading-tight text-gr-gold-bright">
+            « {lecture!.charabia!.word} »
+          </div>
+          <div className="mt-2 text-center text-[10px] uppercase tracking-rune-wide text-gr-vellum-dim">
+            signifie
+          </div>
+          <div className="mt-1 text-[13px] leading-relaxed text-gr-vellum">
+            {lecture!.charabia!.real}
+          </div>
+        </div>
+      )}
+
       {/* Anachronisme reveal — show the medieval renaming + a scene cue
           for context. Same logic as Intrus: shows on success AND miss,
           replaces the standard panels. The "what was the right object"
@@ -240,10 +269,11 @@ export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) 
       </div>
 
       {/* On miss: show the exact correct answer + speaker (issue #10).
-          Skipped for Intrus + Anachronisme because their reveal panels
-          above already carry the "ah-ha" — those exercises don't have
-          a single "right line" to display alongside the reveal. */}
-      {!ok && target && !isIntrus && !isAnachronism && (
+          Skipped for Intrus / Anachronisme / Charabia because their
+          reveal panels above already carry the "ah-ha" — those
+          exercises don't have a single "right line" to display
+          alongside the reveal. */}
+      {!ok && target && !isIntrus && !isAnachronism && !isCharabia && (
         <div
           className="mt-3 rounded-sharp border-l-2 border-gr-blood-bright px-3 py-2.5"
           style={{
