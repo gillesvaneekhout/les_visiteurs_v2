@@ -219,12 +219,17 @@ export const quotes: Quote[] = [
 // CHARACTERS
 // ─────────────────────────────────────────────────────────────────
 export const characters: Record<CharacterKey, Character> = {
+  // Wave 7f: Gilles dropped 4 new character PNGs into public/avatars/
+  // (jacquart, frenegonde, beatrice, dame-ginette). Wired through so
+  // Sigil renders the photo instead of the letter-orb fallback.
+  // Enfant + Descendant still have no art — they keep the orb (rare
+  // characters in the corpus, low visual cost).
   Godefroy: { color: "#7458E8", glyph: "⚔", emoji: "🗡️", role: "Chevalier", portrait: "/avatars/godefroy.png" },
   Jacquouille: { color: "#FF7A11", glyph: "🧅", emoji: "🧅", role: "Écuyer", portrait: "/avatars/jacquouille.png" },
-  Jacquart: { color: "#9CAE3D", glyph: "☎", emoji: "🎩", role: "Le Boeuf", portrait: null },
-  Frenegonde: { color: "#C49AD9", glyph: "♕", emoji: "👸", role: "Promise", portrait: null },
-  Béatrice: { color: "#AACCF7", glyph: "⚜", emoji: "🏰", role: "Cousine", portrait: null },
-  "Dame Ginette": { color: "#FFD66B", glyph: "❀", emoji: "💃", role: "Clocharde", portrait: null },
+  Jacquart: { color: "#9CAE3D", glyph: "☎", emoji: "🎩", role: "Le Boeuf", portrait: "/avatars/jacquart.png" },
+  Frenegonde: { color: "#C49AD9", glyph: "♕", emoji: "👸", role: "Promise", portrait: "/avatars/frenegonde.png" },
+  Béatrice: { color: "#AACCF7", glyph: "⚜", emoji: "🏰", role: "Cousine", portrait: "/avatars/beatrice.png" },
+  "Dame Ginette": { color: "#FFD66B", glyph: "❀", emoji: "💃", role: "Clocharde", portrait: "/avatars/dame-ginette.png" },
   Enfant: { color: "#E8D7A6", glyph: "●", emoji: "👶", role: "Témoin", portrait: null },
   Descendant: { color: "#B89A55", glyph: "●", emoji: "👤", role: "Descendant", portrait: null },
 };

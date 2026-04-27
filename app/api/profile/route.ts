@@ -41,6 +41,12 @@ const patchSchema = z
     notifs_on: z.boolean().optional(),
     ration_hour: z.number().int().min(0).max(23).optional(),
     has_onboarded: z.boolean().optional(),
+    // avatar_url: full public URL returned by Supabase Storage after
+    // a successful upload to the `avatars` bucket (see migration 0014).
+    // Length capped to a sane URL length — Supabase URLs run ~100-200
+    // chars typically. Nullable so users can clear their avatar back
+    // to the character portrait fallback.
+    avatar_url: z.string().url().max(500).nullable().optional(),
   })
   .strict();
 
@@ -55,7 +61,7 @@ export async function GET() {
   const { data, error } = await supabase
     .from("profiles")
     .select(
-      "id, display_name, devise, favorite_character, voice_pref, notifs_on, ration_hour, has_onboarded"
+      "id, display_name, devise, favorite_character, voice_pref, notifs_on, ration_hour, has_onboarded, avatar_url"
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -85,6 +91,7 @@ export async function GET() {
       notifs_on: true,
       ration_hour: 20,
       has_onboarded: false,
+      avatar_url: null,
     };
     return NextResponse.json<GetProfileResponse>(fallback);
   }
@@ -132,7 +139,7 @@ export async function PATCH(request: Request) {
     const { data, error } = await supabase
       .from("profiles")
       .select(
-        "id, display_name, devise, favorite_character, voice_pref, notifs_on, ration_hour, has_onboarded"
+        "id, display_name, devise, favorite_character, voice_pref, notifs_on, ration_hour, has_onboarded, avatar_url"
       )
       .eq("id", user.id)
       .single();
@@ -167,7 +174,7 @@ export async function PATCH(request: Request) {
       { onConflict: "id" }
     )
     .select(
-      "id, display_name, devise, favorite_character, voice_pref, notifs_on, ration_hour, has_onboarded"
+      "id, display_name, devise, favorite_character, voice_pref, notifs_on, ration_hour, has_onboarded, avatar_url"
     )
     .single();
 

@@ -21,15 +21,31 @@ interface SigilProps {
   name?: CharacterKey;
   size?: number;
   ring?: boolean;
+  /**
+   * Optional user-uploaded avatar URL (Wave 7f). When present, takes
+   * priority over the character portrait — that's how we let users
+   * personalise their identity beyond the chosen character. Falls
+   * through to character portrait → letter orb if not provided.
+   */
+  photoUrl?: string | null;
 }
 
-export function Sigil({ name = "Godefroy", size = 36, ring = true }: SigilProps) {
+export function Sigil({
+  name = "Godefroy",
+  size = 36,
+  ring = true,
+  photoUrl,
+}: SigilProps) {
   // characters dict has color + portrait path; falls back gracefully if
   // we ever introduce a new character without a portrait.
   const c = characters[name] ?? { color: "#E9B949", portrait: null };
 
-  // ── Real-photo path (currently only Jacquouille has one) ──
-  if (c.portrait) {
+  // Resolve the actual image src: user upload first, then character
+  // default, then null (renders the letter orb below).
+  const src = photoUrl ?? c.portrait;
+
+  // ── Real-photo path (user upload OR character portrait) ──
+  if (src) {
     return (
       <div
         style={{
@@ -48,10 +64,11 @@ export function Sigil({ name = "Godefroy", size = 36, ring = true }: SigilProps)
         }}
       >
         <Image
-          src={c.portrait}
+          src={src}
           alt={name}
           width={size}
           height={size}
+          unoptimized={photoUrl !== null && photoUrl !== undefined}
           style={{
             width: "100%",
             height: "100%",

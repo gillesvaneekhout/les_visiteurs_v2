@@ -34,6 +34,7 @@ import { useCompagnie } from "@/lib/hooks/useCompagnie";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useRationToday } from "@/lib/hooks/useRationToday";
 import { useRegenerateRation } from "@/lib/hooks/useRegenerateRation";
+import { LeaderboardWidget } from "@/components/home/LeaderboardWidget";
 import { ranks } from "@/lib/seed/quotes";
 import type { Compagnie, CompagnieMember } from "@/lib/api/types";
 
@@ -197,6 +198,12 @@ export function CompagnieHome({ compagnie, members }: CompagnieHomeProps) {
             </div>
           ))}
         </div>
+
+        {/* Leaderboard widget — Wave 7f. Top 3 by XP + your own row
+            if you're below the podium. Always visible above the
+            ration card so competition is the FIRST thing the eye
+            lands on. Tap → /compagnie for the full board. */}
+        <LeaderboardWidget compagnieId={liveCompagnie.id} userId={profile?.id} />
 
         {/* Hero ration card — Wave 7e unified one-button flow.
             Same logic as SoloHome: already_completed=true triggers

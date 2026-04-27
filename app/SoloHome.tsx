@@ -24,6 +24,7 @@ import { useProfile } from "@/lib/hooks/useProfile";
 import { useRationToday } from "@/lib/hooks/useRationToday";
 import { useRegenerateRation } from "@/lib/hooks/useRegenerateRation";
 import { ranks } from "@/lib/seed/quotes";
+import { LeaderboardWidget } from "@/components/home/LeaderboardWidget";
 
 export function SoloHome() {
   const router = useRouter();
@@ -175,6 +176,13 @@ export function SoloHome() {
             </div>
           ))}
         </div>
+
+        {/* Leaderboard widget — Wave 7f. SoloHome means user has no
+            compagnie, so this renders the "join a compagnie" CTA
+            variant. Layout slot kept identical to CompagnieHome so
+            switching between solo and compagnie states feels
+            consistent. */}
+        <LeaderboardWidget compagnieId={null} userId={profile?.id} />
 
         {/*
           ── Hero ration card ──

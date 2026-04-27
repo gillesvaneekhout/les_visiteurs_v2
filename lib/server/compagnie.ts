@@ -235,13 +235,17 @@ export async function getMyCompagnie(
   const memberIds = (memberRows ?? []).map((r) => r.user_id);
   const profilesById = new Map<
     string,
-    { display_name: string; favorite_character: string | null }
+    {
+      display_name: string;
+      favorite_character: string | null;
+      avatar_url: string | null;
+    }
   >();
 
   if (memberIds.length > 0) {
     const { data: profileRows, error: profErr } = await supabase
       .from("profiles")
-      .select("id, display_name, favorite_character")
+      .select("id, display_name, favorite_character, avatar_url")
       .in("id", memberIds);
 
     if (profErr) throw profErr;
@@ -249,6 +253,7 @@ export async function getMyCompagnie(
       profilesById.set(p.id, {
         display_name: p.display_name,
         favorite_character: p.favorite_character,
+        avatar_url: p.avatar_url,
       });
     }
   }
@@ -261,6 +266,7 @@ export async function getMyCompagnie(
       favorite_character:
         (profile?.favorite_character as CharacterKey | null | undefined) ??
         null,
+      avatar_url: profile?.avatar_url ?? null,
       role: (row.role === "leader" ? "leader" : "member") as
         | "leader"
         | "member",
