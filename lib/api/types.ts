@@ -141,6 +141,11 @@ export type CompagnieMember = {
   favorite_character: CharacterKey | null;
   /** Wave 7f: user-uploaded avatar URL. NULL → falls back to character portrait. */
   avatar_url: string | null;
+  /**
+   * Wave 7g: ISO timestamp of the user's last heartbeat. Client-side,
+   * `now - last_active_at < 5 min` → live (green dot). NULL = never seen.
+   */
+  last_active_at: string | null;
   role: "leader" | "member";
   /** ISO timestamp. */
   joined_at: string;
@@ -199,6 +204,8 @@ export type LeaderboardEntry = {
   favorite_character: CharacterKey | null;
   /** Wave 7f: user-uploaded avatar URL (NULL → character portrait fallback). */
   avatar_url: string | null;
+  /** Wave 7g: ISO timestamp of last heartbeat — for live-presence dot. */
+  last_active_at: string | null;
   /** XP is a running aggregate of session correct_count + bonuses. */
   xp: number;
   streak: number;
