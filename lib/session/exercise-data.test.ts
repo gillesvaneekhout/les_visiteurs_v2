@@ -4,7 +4,9 @@ import { quotes } from "@/lib/seed/quotes";
 import { clozeData } from "@/lib/seed/cloze-data";
 import { charabiaData } from "@/lib/seed/charabia-data";
 import { intrusPuzzles } from "@/lib/seed/intrus-data";
+import { anachronismEntries } from "@/lib/seed/anachronism-data";
 import {
+  getAnachronismExercise,
   getCharabiaExercise,
   getFragmentExercise,
   getHalfPlusWhoExercise,
@@ -256,6 +258,56 @@ describe("getIntrusExercise", () => {
 
   it("negative rationId is handled (Math.abs guard)", () => {
     const ex = getIntrusExercise(-1);
+    expect(ex).not.toBeNull();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────
+// Wave 7a: getAnachronismExercise — replaces ExType
+// ─────────────────────────────────────────────────────────────────
+
+describe("getAnachronismExercise", () => {
+  it("returns an exercise with 4 options when the catalogue is non-empty", () => {
+    expect(anachronismEntries.length).toBeGreaterThan(0);
+    const ex = getAnachronismExercise(0);
+    expect(ex).not.toBeNull();
+    expect(ex!.options).toHaveLength(4);
+  });
+
+  it("exactly one option has correct=true", () => {
+    const ex = getAnachronismExercise(0);
+    const correct = ex!.options.filter((o) => o.correct);
+    expect(correct).toHaveLength(1);
+  });
+
+  it("the correct option matches the entry's modernObject", () => {
+    const entry = anachronismEntries[0];
+    const ex = getAnachronismExercise(0);
+    const correct = ex!.options.find((o) => o.correct)!;
+    expect(correct.text).toBe(entry.modernObject);
+  });
+
+  it("the 3 fakes match the entry's fakes list (order may differ)", () => {
+    const entry = anachronismEntries[0];
+    const ex = getAnachronismExercise(0);
+    const fakes = ex!.options.filter((o) => !o.correct).map((o) => o.text).sort();
+    expect(fakes).toEqual([...entry.fakes].sort());
+  });
+
+  it("medievalName matches the entry", () => {
+    const entry = anachronismEntries[0];
+    const ex = getAnachronismExercise(0);
+    expect(ex!.medievalName).toBe(entry.medievalName);
+  });
+
+  it("same rationId returns the same entry (deterministic picking)", () => {
+    const a = getAnachronismExercise(7)!;
+    const b = getAnachronismExercise(7)!;
+    expect(a.medievalName).toBe(b.medievalName);
+  });
+
+  it("negative rationId is handled (Math.abs guard)", () => {
+    const ex = getAnachronismExercise(-3);
     expect(ex).not.toBeNull();
   });
 });

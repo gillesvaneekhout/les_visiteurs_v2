@@ -83,6 +83,13 @@ export interface VerdictLecture {
    * standard target panel; the explanation IS the reveal.
    */
   intrus?: { theme: string; explanation: string };
+  /**
+   * Optional Anachronisme-specific reveal payload (Wave 7a). Mirrors the
+   * intrus shape — when present, the verdict shows the medieval renaming
+   * + the optional scene cue in place of the standard lecture panel.
+   * Shows on both success and miss.
+   */
+  anachronism?: { medievalName: string; scene?: string };
 }
 
 export interface VerdictPayload {

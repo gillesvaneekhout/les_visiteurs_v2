@@ -33,13 +33,15 @@ interface VerdictProps {
    * Optional: full quote + speaker. Shows the "lecture" panel on success.
    * For Intrus puzzles, also carries an optional `intrus` field with
    * theme + explanation that replaces the standard lecture panel and
-   * shows on BOTH success and miss.
+   * shows on BOTH success and miss. Same shape for Anachronisme via
+   * the `anachronism` field.
    */
   lecture:
     | {
         full: string;
         who: string;
         intrus?: { theme: string; explanation: string };
+        anachronism?: { medievalName: string; scene?: string };
       }
     | null;
   /**
@@ -114,12 +116,14 @@ export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) 
 
   // Show the "la parole en entier" panel only on success AND if we have
   // a lecture payload. On miss we already show the right answer.
-  // Intrus puzzles override this: they have their own reveal panel that
-  // shows on both success and miss (because the player needs to know
-  // the theme either way).
+  // Intrus + Anachronisme puzzles override this: they have their own
+  // reveal panels that show on both success and miss (the player needs
+  // the "ah-ha" either way).
   const isIntrus = Boolean(lecture?.intrus);
-  const showStandardLecture = ok && lecture && !isIntrus;
+  const isAnachronism = Boolean(lecture?.anachronism);
+  const showStandardLecture = ok && lecture && !isIntrus && !isAnachronism;
   const showIntrusPanel = isIntrus;
+  const showAnachronismPanel = isAnachronism;
 
   return (
     <motion.div
@@ -187,6 +191,27 @@ export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) 
         </div>
       )}
 
+      {/* Anachronisme reveal — show the medieval renaming + a scene cue
+          for context. Same logic as Intrus: shows on success AND miss,
+          replaces the standard panels. The "what was the right object"
+          information is implicit (the player saw the options); the
+          reveal anchors the renaming to a film moment. */}
+      {showAnachronismPanel && (
+        <div className="mb-3 border-b border-gr-gold/20 px-1 pb-3">
+          <div className="mb-1.5 text-center font-display text-[9.5px] uppercase tracking-rune-wide text-gr-vellum-dim">
+            ◆ L&apos;anachronisme
+          </div>
+          <div className="t-quote text-center text-lg leading-snug text-gr-vellum">
+            « {lecture!.anachronism!.medievalName} »
+          </div>
+          {lecture!.anachronism!.scene && (
+            <div className="mt-2 text-[12.5px] leading-relaxed text-gr-vellum-dim">
+              {lecture!.anachronism!.scene}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Reaction line — speaker sigil + voice line */}
       <div className="flex items-center gap-3">
         <div
@@ -215,10 +240,10 @@ export function Verdict({ ok, target, lecture, quoteId, onNext }: VerdictProps) 
       </div>
 
       {/* On miss: show the exact correct answer + speaker (issue #10).
-          Skipped for Intrus because the Intrus reveal panel above
-          already shows the theme + explanation, which IS the reveal —
-          there's no single "right line" to display alongside it. */}
-      {!ok && target && !isIntrus && (
+          Skipped for Intrus + Anachronisme because their reveal panels
+          above already carry the "ah-ha" — those exercises don't have
+          a single "right line" to display alongside the reveal. */}
+      {!ok && target && !isIntrus && !isAnachronism && (
         <div
           className="mt-3 rounded-sharp border-l-2 border-gr-blood-bright px-3 py-2.5"
           style={{
