@@ -410,17 +410,43 @@ export const intrusPuzzles: IntrusPuzzle[] = [
 ];
 
 /**
- * Pick a puzzle deterministically from a ration_id. Same ration_id
- * always returns the same puzzle, so a player who reloads mid-session
- * gets a stable experience. Different ration_ids (i.e. different
- * users / different days) get different puzzles.
- *
- * If the catalogue is empty (vanishingly unlikely after Wave 6c),
- * returns null and the SessionRunner falls back to ExCloze.
+ * 32-bit xorshift-style string hash. Java's classic `String.hashCode`
+ * — deterministic, fast, sufficient to "bucket different inputs into
+ * different indices". Not cryptographic.
  */
-export function pickIntrusPuzzle(rationId: number): IntrusPuzzle | null {
+function stableHash(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) {
+    h = (h << 5) - h + s.charCodeAt(i);
+    h |= 0; // force 32-bit
+  }
+  return Math.abs(h);
+}
+
+/**
+ * Pick a puzzle deterministically. Same `seed.rationId + seed.quoteIds`
+ * always returns the same puzzle, so a mid-session reload is stable.
+ * When quote_ids change (i.e. the player hits "Nouvelle ration" and
+ * regenerate refreshes the row in place), the puzzle rotates with
+ * them — fixing the Wave 7d bug where regenerate kept the same
+ * Intrus / Anachronism puzzle because rationId stayed constant.
+ *
+ * Backward-compat: if quoteIds is omitted, falls back to the original
+ * `rationId % length` so any legacy callers (e.g. tests written
+ * against the old signature) keep working.
+ */
+export function pickIntrusPuzzle(
+  rationIdOrSeed: number | { rationId: number; quoteIds: string[] }
+): IntrusPuzzle | null {
   if (intrusPuzzles.length === 0) return null;
-  // Math.abs guards against negative ration_ids (legacy tests pass -1).
-  const idx = Math.abs(rationId) % intrusPuzzles.length;
+
+  let idx: number;
+  if (typeof rationIdOrSeed === "number") {
+    idx = Math.abs(rationIdOrSeed) % intrusPuzzles.length;
+  } else {
+    const { rationId, quoteIds } = rationIdOrSeed;
+    const seedKey = `${rationId}:${quoteIds.join(",")}`;
+    idx = stableHash(seedKey) % intrusPuzzles.length;
+  }
   return intrusPuzzles[idx];
 }

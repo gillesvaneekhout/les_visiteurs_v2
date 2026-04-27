@@ -177,7 +177,10 @@ export function SessionRunner() {
         }
       />
     );
-  } else if (step === 4 && getIntrusExercise(ration.ration_id) !== null) {
+  } else if (
+    step === 4 &&
+    getIntrusExercise(ration.ration_id, ration.quote_ids) !== null
+  ) {
     // Wave 6c: slot 4 is L'Intrus when at least one puzzle exists in
     // the catalogue. Unlike all other slots, Intrus is NOT
     // quote-driven — the puzzle is its own unit, picked
@@ -196,6 +199,7 @@ export function SessionRunner() {
     body = (
       <ExIntrus
         rationId={ration.ration_id}
+        quoteIds={ration.quote_ids}
         onAnswer={(ok, payload) =>
           answer(currentQuoteId, ok, "", {
             full: "",
@@ -219,7 +223,10 @@ export function SessionRunner() {
         }
       />
     );
-  } else if (step === 5 && getAnachronismExercise(ration.ration_id) !== null) {
+  } else if (
+    step === 5 &&
+    getAnachronismExercise(ration.ration_id, ration.quote_ids) !== null
+  ) {
     // Wave 7a: slot 5 is L'Anachronisme — replaces ExType which Gilles
     // flagged as not fun (typing breaks the recognition-quiz flow). Same
     // deterministic-pick pattern as Intrus: rationId mod catalogue. The
@@ -229,6 +236,7 @@ export function SessionRunner() {
     body = (
       <ExAnachronisme
         rationId={ration.ration_id}
+        quoteIds={ration.quote_ids}
         onAnswer={(ok, payload) =>
           answer(currentQuoteId, ok, "", {
             full: "",

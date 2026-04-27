@@ -289,12 +289,39 @@ export const anachronismEntries: AnachronismEntry[] = [
 ];
 
 /**
- * Pick an anachronism deterministically from a ration_id. Same pattern
- * as Intrus — `Math.abs(rationId) % entries.length`. Stable per session,
- * varies day-to-day.
+ * 32-bit string hash — same as Intrus. Deterministic + fast + just
+ * enough to bucket different inputs into different indices.
  */
-export function pickAnachronism(rationId: number): AnachronismEntry | null {
+function stableHash(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) {
+    h = (h << 5) - h + s.charCodeAt(i);
+    h |= 0;
+  }
+  return Math.abs(h);
+}
+
+/**
+ * Pick an anachronism deterministically. When called with a seed
+ * object `{ rationId, quoteIds }`, the puzzle rotates whenever
+ * quote_ids change — this is what makes the regenerate flow yield
+ * a fresh puzzle instead of staying locked to the same ration_id.
+ *
+ * Backward-compat with the legacy `(rationId)` signature: if a number
+ * is passed, falls back to the original mod-based pick.
+ */
+export function pickAnachronism(
+  rationIdOrSeed: number | { rationId: number; quoteIds: string[] }
+): AnachronismEntry | null {
   if (anachronismEntries.length === 0) return null;
-  const idx = Math.abs(rationId) % anachronismEntries.length;
+
+  let idx: number;
+  if (typeof rationIdOrSeed === "number") {
+    idx = Math.abs(rationIdOrSeed) % anachronismEntries.length;
+  } else {
+    const { rationId, quoteIds } = rationIdOrSeed;
+    const seedKey = `${rationId}:${quoteIds.join(",")}`;
+    idx = stableHash(seedKey) % anachronismEntries.length;
+  }
   return anachronismEntries[idx];
 }
