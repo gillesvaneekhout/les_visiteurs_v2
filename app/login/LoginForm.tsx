@@ -19,6 +19,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -43,8 +44,44 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ errorParam }: LoginFormProps) {
+  const router = useRouter();
   // sentEmail !== null = "magic link sent" success view
   const [sentEmail, setSentEmail] = useState<string | null>(null);
+  // Lock the anonymous button while the request is in flight so a
+  // double-tap doesn't create two accounts on the same device.
+  const [anonLoading, setAnonLoading] = useState(false);
+
+  // ── Anonymous sign-in handler ──
+  // Why we offer this: while custom SMTP is being figured out, the
+  // Supabase free-tier 2-emails/hour cap blocks fresh signins, so
+  // friends getting onboarded for the first time hit "email rate
+  // exceeded" and can't enter at all. Anonymous sign-in creates a
+  // unique user (with a random JWT-bound id) without an email — they
+  // go through normal onboarding, pick their display_name, and play.
+  // No cross-device sync (no email = no recovery), but for the
+  // demo-with-friends use case that's acceptable.
+  const onAnonymousSignIn = async () => {
+    if (anonLoading) return;
+    setAnonLoading(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.auth.signInAnonymously();
+      if (error) {
+        toast.error(`Le sceau anonyme s'est brisé : ${error.message}`);
+        setAnonLoading(false);
+        return;
+      }
+      // Push to home — middleware/profile-loader will route to
+      // /onboarding because has_onboarded is false on the freshly-
+      // created profile.
+      router.push("/");
+      router.refresh();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Erreur inconnue.";
+      toast.error(msg);
+      setAnonLoading(false);
+    }
+  };
 
   // ── Show toast if the callback failed (URL ?error=auth_callback_failed) ──
   useEffect(() => {
@@ -192,6 +229,39 @@ export function LoginForm({ errorParam }: LoginFormProps) {
 
       <p className="px-4 text-[10px] uppercase tracking-rune text-gr-vellum-dim/60">
         Pas de mot de passe. Pas d&apos;inscription. Un courriel suffit.
+      </p>
+
+      {/* ─── Anonymous sign-in fallback ─────────────────────────────
+          Friends hitting the email rate-limit (custom SMTP not yet
+          configured) can use this to enter immediately. Visually
+          subordinate (separator + smaller button) so it doesn't
+          tempt people who CAN use email. */}
+      <div className="mt-4 flex w-full items-center gap-3">
+        <div className="h-px flex-1 bg-gr-gold/15" />
+        <span className="t-rune text-[9px] uppercase tracking-rune-wide text-gr-vellum-dim/60">
+          ou
+        </span>
+        <div className="h-px flex-1 bg-gr-gold/15" />
+      </div>
+
+      <button
+        type="button"
+        onClick={onAnonymousSignIn}
+        disabled={anonLoading}
+        className="w-full rounded-sharp border border-gr-gold/25 bg-gr-coal/40 px-4 py-3 font-display text-sm uppercase tracking-rune text-gr-vellum transition hover:border-gr-gold-bright hover:text-gr-gold-bright disabled:opacity-50"
+      >
+        {anonLoading ? (
+          "Le voile se lève…"
+        ) : (
+          <>
+            <span aria-hidden>⌖</span> Entrer en gentil anonyme
+          </>
+        )}
+      </button>
+
+      <p className="px-4 text-center text-[10px] italic leading-snug text-gr-vellum-dim/60">
+        Sans courriel. Ton compte vit sur cet appareil — change de
+        navigateur et tu repars de zéro.
       </p>
     </main>
   );
