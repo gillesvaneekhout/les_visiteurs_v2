@@ -22,12 +22,18 @@
 
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Sigil } from "@/components/Sigil";
 import { getIntrusExercise } from "@/lib/session/exercise-data";
 
 interface ExIntrusProps {
   /** ration_id from useRationToday() — drives deterministic puzzle picking. */
   rationId: number;
+  /**
+   * Current ration's quote_ids — used together with rationId to seed the
+   * puzzle pick. When the player regenerates the ration (same ration_id,
+   * fresh quote_ids), the new quote_ids hash gives a different puzzle
+   * — fixing the bug where regenerate kept the same Intrus.
+   */
+  quoteIds: string[];
   /**
    * Called with `true` if the user picked the intruder.
    * Second arg is the explanation, surfaced by SessionRunner via the
@@ -36,11 +42,15 @@ interface ExIntrusProps {
   onAnswer: (ok: boolean, payload: { theme: string; explanation: string }) => void;
 }
 
-export function ExIntrus({ rationId, onAnswer }: ExIntrusProps) {
+export function ExIntrus({ rationId, quoteIds, onAnswer }: ExIntrusProps) {
   // Memo so re-render doesn't re-shuffle. SessionRunner re-keys the
   // parent on `step` so a fresh mount gives a fresh shuffle when the
-  // slot first activates.
-  const ex = useMemo(() => getIntrusExercise(rationId), [rationId]);
+  // slot first activates. quoteIds is part of the dep list so a
+  // post-regenerate mount picks the new puzzle.
+  const ex = useMemo(
+    () => getIntrusExercise(rationId, quoteIds),
+    [rationId, quoteIds]
+  );
 
   const [pick, setPick] = useState<string | null>(null);
 
@@ -61,9 +71,12 @@ export function ExIntrus({ rationId, onAnswer }: ExIntrusProps) {
         Trouve l&apos;intrus parmi ces quatre.
       </div>
 
-      {/* The 4 cards — quote text + small speaker badge. We don't show
-          the theme here (revealed in verdict). Each card is large
-          enough to read but tight enough to fit 4 on a phone. */}
+      {/* The 4 cards — quote text only. We DELIBERATELY don't show the
+          speaker here (Wave 7e fix): for themes like "Insultes que
+          Godefroy adresse à Jacquart", revealing each card's speaker
+          made the intruder trivially identifiable by elimination. The
+          player should pick based on what's said, not who said it.
+          Speaker shows up in the verdict explanation post-submit. */}
       <div className="flex flex-1 flex-col gap-2">
         {ex.cards.map((c) => {
           const sel = pick === c.id;
@@ -82,11 +95,7 @@ export function ExIntrus({ rationId, onAnswer }: ExIntrusProps) {
               }}
               aria-pressed={sel}
             >
-              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-rune text-gr-vellum-dim">
-                <Sigil name={c.speaker} size={16} />
-                <span>{c.speaker}</span>
-              </div>
-              <div>{c.text}</div>
+              {c.text}
             </button>
           );
         })}

@@ -31,8 +31,15 @@ import { Sigil } from "@/components/Sigil";
 import { getAnachronismExercise } from "@/lib/session/exercise-data";
 
 interface ExAnachronismeProps {
-  /** ration_id from useRationToday() — drives deterministic puzzle picking. */
+  /** ration_id from useRationToday() — part of the puzzle seed. */
   rationId: number;
+  /**
+   * Current ration's quote_ids — combined with rationId in the puzzle
+   * seed so regenerate (same rationId, fresh quote_ids) yields a
+   * different puzzle. Without this, the anachronism stayed locked to
+   * one entry per day no matter how many times the player regenerated.
+   */
+  quoteIds: string[];
   /**
    * Called with `true` if the user picked the right modern object.
    * Second arg is the scene cue (if any) — folded into the verdict
@@ -44,10 +51,17 @@ interface ExAnachronismeProps {
   ) => void;
 }
 
-export function ExAnachronisme({ rationId, onAnswer }: ExAnachronismeProps) {
+export function ExAnachronisme({
+  rationId,
+  quoteIds,
+  onAnswer,
+}: ExAnachronismeProps) {
   // Memo so re-render doesn't re-shuffle. SessionRunner re-keys on `step`
   // so a fresh mount gives a fresh shuffle when the slot first activates.
-  const ex = useMemo(() => getAnachronismExercise(rationId), [rationId]);
+  const ex = useMemo(
+    () => getAnachronismExercise(rationId, quoteIds),
+    [rationId, quoteIds]
+  );
 
   const [pick, setPick] = useState<string | null>(null);
 

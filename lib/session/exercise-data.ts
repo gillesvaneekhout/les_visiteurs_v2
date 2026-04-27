@@ -395,9 +395,18 @@ export interface AnachronismExercise {
  * the slot quoteId in that defensive case.
  */
 export function getAnachronismExercise(
-  rationId: number
+  rationId: number,
+  quoteIds?: string[]
 ): AnachronismExercise | null {
-  const entry = pickAnachronism(rationId);
+  // Wave 7e: seed with both rationId AND quoteIds so the puzzle rotates
+  // when the player hits "Nouvelle ration" (regenerate keeps ration_id
+  // constant but refreshes quote_ids; without the quoteIds in the seed,
+  // the same anachronism keeps coming back across regenerates).
+  // Fallback to the rationId-only path when quoteIds isn't provided
+  // so legacy unit tests + any remaining one-arg callers still work.
+  const entry = quoteIds
+    ? pickAnachronism({ rationId, quoteIds })
+    : pickAnachronism(rationId);
   if (!entry) return null;
 
   const options = shuffle([
@@ -529,8 +538,17 @@ export interface IntrusExercise {
  *   - The "correct" card is the *intruder*. The player must find the
  *     odd one out, not the matching three.
  */
-export function getIntrusExercise(rationId: number): IntrusExercise | null {
-  const puzzle = pickIntrusPuzzle(rationId);
+export function getIntrusExercise(
+  rationId: number,
+  quoteIds?: string[]
+): IntrusExercise | null {
+  // Wave 7e: same fix as Anachronism — seed with both rationId AND
+  // quoteIds so the puzzle rotates when the player regenerates the
+  // ration. Optional quoteIds keeps backward-compat with the ration-id-
+  // only signature used by unit tests.
+  const puzzle = quoteIds
+    ? pickIntrusPuzzle({ rationId, quoteIds })
+    : pickIntrusPuzzle(rationId);
   if (!puzzle) return null;
 
   const memberCards = puzzle.members.map((id) => {
