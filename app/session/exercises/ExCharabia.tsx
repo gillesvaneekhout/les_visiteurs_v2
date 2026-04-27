@@ -29,8 +29,14 @@ import { getCharabiaExercise } from "@/lib/session/exercise-data";
 
 interface ExCharabiaProps {
   quoteId: string;
-  /** Called with `true` if the user picked the right definition. */
-  onAnswer: (ok: boolean) => void;
+  /**
+   * Called with whether the user picked correctly + the reveal payload.
+   * The verdict drawer needs `word + real definition` to render the
+   * "Le mot signifie : …" panel — without it, missing a Charabia
+   * question shows the source quote text under "La parole exacte"
+   * which is confusing (the player picked a definition, not a quote).
+   */
+  onAnswer: (ok: boolean, payload: { word: string; real: string }) => void;
 }
 
 export function ExCharabia({ quoteId, onAnswer }: ExCharabiaProps) {
@@ -118,7 +124,13 @@ export function ExCharabia({ quoteId, onAnswer }: ExCharabiaProps) {
         disabled={!pick}
         onClick={() => {
           const chosen = ex.options.find((o) => o.id === pick);
-          onAnswer(Boolean(chosen?.correct));
+          // Find the option flagged correct=true so we can surface its
+          // text as the "real definition" in the verdict drawer reveal.
+          const realOption = ex.options.find((o) => o.correct);
+          onAnswer(Boolean(chosen?.correct), {
+            word: ex.word,
+            real: realOption?.text ?? "",
+          });
         }}
         className="mt-4"
       >

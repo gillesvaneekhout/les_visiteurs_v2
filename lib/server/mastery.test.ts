@@ -14,24 +14,24 @@ describe("mastery rules", () => {
     });
   });
 
-  describe("shouldPromote", () => {
-    it("does NOT promote on 3 corrects in a single day (multi-day rule)", () => {
+  describe("shouldPromote (Wave 7d: 2-streak, no multi-day)", () => {
+    it("promotes on 2 corrects in a row, regardless of day", () => {
+      // Both same-day and multi-day cases now promote — the multi-day
+      // gate was dropped in Wave 7d so players feel progress within a
+      // single session.
       expect(
         shouldPromote({
           state: "seen",
-          correctCountAfter: 3,
+          correctCountAfter: 2,
           missCountAfter: 0,
           lastSeenDate: "2026-04-26",
           todayDate: "2026-04-26",
         })
-      ).toBe(false);
-    });
-
-    it("promotes on 3 corrects spread across 2 distinct days", () => {
+      ).toBe(true);
       expect(
         shouldPromote({
           state: "seen",
-          correctCountAfter: 3,
+          correctCountAfter: 2,
           missCountAfter: 0,
           lastSeenDate: "2026-04-25",
           todayDate: "2026-04-26",
@@ -43,7 +43,7 @@ describe("mastery rules", () => {
       expect(
         shouldPromote({
           state: "seen",
-          correctCountAfter: 3,
+          correctCountAfter: 2,
           missCountAfter: 1,
           lastSeenDate: "2026-04-25",
           todayDate: "2026-04-26",
@@ -51,11 +51,11 @@ describe("mastery rules", () => {
       ).toBe(false);
     });
 
-    it("does NOT promote if correctCountAfter < 3", () => {
+    it("does NOT promote if correctCountAfter < 2 (single lucky guess)", () => {
       expect(
         shouldPromote({
           state: "seen",
-          correctCountAfter: 2,
+          correctCountAfter: 1,
           missCountAfter: 0,
           lastSeenDate: "2026-04-25",
           todayDate: "2026-04-26",

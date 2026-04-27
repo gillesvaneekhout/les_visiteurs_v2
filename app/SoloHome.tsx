@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useRationToday } from "@/lib/hooks/useRationToday";
+import { useRegenerateRation } from "@/lib/hooks/useRegenerateRation";
 import { ranks } from "@/lib/seed/quotes";
 
 export function SoloHome() {
@@ -39,6 +40,10 @@ export function SoloHome() {
 
   // ── Today's ration (stubbed) ──
   const { data: ration, isLoading: rationLoading } = useRationToday();
+  // Wave 7d: lets the player tirer une nouvelle ration on demand.
+  // Same date, same ration_id, fresh quote_ids in-place. Streak/XP
+  // unaffected since the FIRST session of the day is what counts.
+  const regenerate = useRegenerateRation();
 
   // ── Loading state — sliver of UI to avoid the flash of empty page ──
   if (profileLoading || rationLoading) {
@@ -213,6 +218,28 @@ export function SoloHome() {
             ⚔ DÉGAINER LA RATION
           </Button>
         </Link>
+
+        {/*
+          🎲 Nouvelle ration — Wave 7d. Always-visible button that
+          regenerates today's ration with fresh quote_ids. Streak/XP
+          unaffected (only the first session of the day credits). The
+          mutation primes the ration cache directly so the home re-
+          renders with the new theme + the session immediately picks
+          up the new quotes — no manual refresh needed.
+
+          Why visible always (not just after completion): Gilles' ask
+          was "i need to be able to do as many games/rations as i
+          want" — gating it behind completion adds friction.
+        */}
+        <button
+          type="button"
+          onClick={() => regenerate.mutate()}
+          disabled={regenerate.isPending}
+          className="mb-3 flex w-full items-center justify-center gap-2 rounded-sharp border border-gr-gold/25 bg-gr-coal/40 px-4 py-2.5 font-display text-[11px] uppercase tracking-rune text-gr-vellum-dim transition hover:border-gr-gold-bright hover:text-gr-gold-bright disabled:opacity-50"
+        >
+          <span aria-hidden>🎲</span>
+          {regenerate.isPending ? "Tirage en cours…" : "Nouvelle ration"}
+        </button>
 
         {/*
           Le Grimoire entry — secondary CTA below the daily ration.

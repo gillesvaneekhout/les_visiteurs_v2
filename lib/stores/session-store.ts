@@ -90,6 +90,14 @@ export interface VerdictLecture {
    * Shows on both success and miss.
    */
   anachronism?: { medievalName: string; scene?: string };
+  /**
+   * Optional Charabia-specific reveal payload (Wave 7d). Without this,
+   * a missed Charabia question showed the source quote text under
+   * "La parole exacte" — confusing (player picked a definition, not a
+   * quote). Now the verdict shows "Le mot signifie : <real>" on both
+   * success and miss so the definition gets reinforced either way.
+   */
+  charabia?: { word: string; real: string };
 }
 
 export interface VerdictPayload {
