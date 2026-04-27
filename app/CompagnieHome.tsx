@@ -233,6 +233,29 @@ export function CompagnieHome({ compagnie, members }: CompagnieHomeProps) {
           </Button>
         </Link>
 
+        {/* Le Grimoire entry — same CTA as on SoloHome. Browse-mode
+            access to every quote / vocabulary entry / anachronism
+            outside the daily ration loop (issue #11). */}
+        <Link
+          href="/grimoire"
+          className="mb-5 block rounded-card border border-gr-gold/25 bg-gr-coal/40 px-4 py-3 transition hover:border-gr-gold-bright"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="font-display text-[10px] uppercase tracking-rune-wide text-gr-vellum-dim">
+                ◆ Le Grimoire
+              </div>
+              <div className="mt-0.5 font-display text-[15px] font-bold text-gr-vellum">
+                Bibliothèque
+              </div>
+              <div className="mt-0.5 text-[11px] italic leading-snug text-gr-vellum-dim">
+                Toutes les répliques, tout le vocabulaire — à parcourir.
+              </div>
+            </div>
+            <span className="text-2xl text-gr-gold/60">⚜</span>
+          </div>
+        </Link>
+
         {/* Compagnie hero — sigil + name + 5 seats + invite code */}
         <CompagnieHero
           compagnie={liveCompagnie}

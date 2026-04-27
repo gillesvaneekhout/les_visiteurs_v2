@@ -214,6 +214,33 @@ export function SoloHome() {
           </Button>
         </Link>
 
+        {/*
+          Le Grimoire entry — secondary CTA below the daily ration.
+          Lets the user browse all the corpus content (citations,
+          vocabulaire, anachronismes) at any time, outside the daily
+          loop. Issue #11 + Gilles' "all the new games can only be
+          found in the rations" feedback.
+        */}
+        <Link
+          href="/grimoire"
+          className="mb-5 block rounded-card border border-gr-gold/25 bg-gr-coal/40 px-4 py-3 transition hover:border-gr-gold-bright"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="font-display text-[10px] uppercase tracking-rune-wide text-gr-vellum-dim">
+                ◆ Le Grimoire
+              </div>
+              <div className="mt-0.5 font-display text-[15px] font-bold text-gr-vellum">
+                Bibliothèque
+              </div>
+              <div className="mt-0.5 text-[11px] italic leading-snug text-gr-vellum-dim">
+                Toutes les répliques, tout le vocabulaire — à parcourir.
+              </div>
+            </div>
+            <span className="text-2xl text-gr-gold/60">⚜</span>
+          </div>
+        </Link>
+
         {/* ── Empty compagnie block ── */}
         <div className="mb-2 font-display text-[11px] uppercase tracking-rune-wide text-gr-vellum-dim">
           ◆ La Compagnie
