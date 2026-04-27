@@ -29,8 +29,9 @@ import { Sigil } from "@/components/Sigil";
 import { quotes, type CharacterKey, type FilmId } from "@/lib/seed/quotes";
 import { charabiaData } from "@/lib/seed/charabia-data";
 import { anachronismEntries } from "@/lib/seed/anachronism-data";
+import { carnetCategories } from "@/lib/seed/carnet-data";
 
-type Tab = "citations" | "vocabulaire" | "anachronismes";
+type Tab = "citations" | "vocabulaire" | "anachronismes" | "carnet";
 
 const FILMS: { id: FilmId; label: string; year: number }[] = [
   { id: "v1", label: "I", year: 1993 },
@@ -116,6 +117,16 @@ export function GrimoireBrowser() {
           label="Anachronismes"
           count={anachronismEntries.length}
         />
+        <TabButton
+          id="carnet"
+          active={tab === "carnet"}
+          onClick={() => setTab("carnet")}
+          label="Carnet"
+          count={carnetCategories.reduce(
+            (acc, cat) => acc + cat.entries.length,
+            0
+          )}
+        />
       </nav>
 
       {/* Body — scrolls under sticky tabs */}
@@ -123,6 +134,7 @@ export function GrimoireBrowser() {
         {tab === "citations" && <CitationsTab />}
         {tab === "vocabulaire" && <VocabulaireTab />}
         {tab === "anachronismes" && <AnachronismesTab />}
+        {tab === "carnet" && <CarnetTab />}
       </div>
     </main>
   );
@@ -365,6 +377,47 @@ function AnachronismesTab() {
         </li>
       ))}
     </ul>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────
+// Tab 4 — Carnet (categorised content)
+// ─────────────────────────────────────────────────────────────────
+
+function CarnetTab() {
+  return (
+    <div className="flex flex-col gap-5">
+      {carnetCategories.map((cat) => (
+        <section key={cat.id}>
+          <div className="mb-1 font-display text-[11px] font-black uppercase tracking-rune-wide text-gr-gold">
+            ◆ {cat.title}
+          </div>
+          <div className="mb-2 text-[11px] italic leading-snug text-gr-vellum-dim">
+            {cat.subtitle}
+          </div>
+          <ul className="flex flex-col gap-1.5">
+            {cat.entries.map((entry, i) => (
+              <li
+                key={i}
+                className="rounded-sharp border border-gr-gold/12 bg-gr-coal/40 p-2.5"
+              >
+                <div className="font-display text-[14px] font-bold text-gr-gold-bright">
+                  {entry.term}
+                </div>
+                <div className="mt-0.5 text-[12.5px] leading-snug text-gr-vellum">
+                  {entry.definition}
+                </div>
+                {entry.example && (
+                  <div className="mt-1 text-[11px] italic leading-snug text-gr-vellum-dim">
+                    {entry.example}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }
 

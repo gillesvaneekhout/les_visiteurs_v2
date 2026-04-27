@@ -182,6 +182,110 @@ export const anachronismEntries: AnachronismEntry[] = [
     scene:
       "Jacquouille recule devant le bip aigu et la lumière jaune du micro-ondes.",
   },
+  {
+    id: "pate-a-dent",
+    medievalName: "la pâte à dent",
+    modernObject: "le dentifrice",
+    fakes: [
+      "l'onguent du barbier",
+      "la cire d'abeille",
+      "la potion de menthe",
+    ],
+    speaker: "Jacquouille",
+    scene:
+      "Jacquouille brandit triomphalement un tube en annonçant le remède contre le pourrissement.",
+  },
+  {
+    id: "jour-nuit",
+    medievalName: "le bouton Jour/Nuit",
+    modernObject: "l'interrupteur",
+    fakes: [
+      "la chandelle d'argent",
+      "la pierre à feu",
+      "la clochette du valet",
+    ],
+    speaker: "Jacquouille",
+    scene:
+      "Jacquouille appuie en boucle sur l'interrupteur en criant « Jour ! Nuit ! ».",
+  },
+  {
+    id: "oiseau-de-fer",
+    medievalName: "l'oiseau de fer",
+    modernObject: "l'avion",
+    fakes: [
+      "le dragon de combat",
+      "le faucon du roi",
+      "le chariot volant",
+    ],
+    speaker: "Jacquouille",
+    scene:
+      "Jacquouille lève la tête et désigne un long-courrier qui passe au-dessus du château.",
+  },
+  {
+    id: "fil-qui-parle",
+    medievalName: "le fil qui parle",
+    modernObject: "le téléphone",
+    fakes: [
+      "le messager du roi",
+      "le pigeon voyageur",
+      "le cor de chasse",
+    ],
+    speaker: "Jacquouille",
+    scene:
+      "Jacquouille s'effraie d'entendre la voix de Béatrice sortir du combiné.",
+  },
+  {
+    id: "lanterne-sans-feu",
+    medievalName: "la lanterne sans feu",
+    modernObject: "l'ampoule électrique",
+    fakes: [
+      "la torche du gardien",
+      "la chandelle bénie",
+      "le brandon de paille",
+    ],
+    speaker: "Godefroy",
+    scene:
+      "Godefroy contemple l'ampoule du plafonnier en cherchant la flamme qu'il n'y trouve pas.",
+  },
+  {
+    id: "mappe-enchantee",
+    medievalName: "la mappe enchantée",
+    modernObject: "le GPS",
+    fakes: [
+      "le parchemin du cartographe",
+      "la boussole d'argent",
+      "l'astrolabe du moine",
+    ],
+    speaker: "Godefroy",
+    scene:
+      "Godefroy fixe l'écran du tableau de bord qui annonce les routes une à une.",
+  },
+  {
+    id: "coffre-qui-chante",
+    medievalName: "le coffre qui chante",
+    modernObject: "la chaîne stéréo",
+    fakes: [
+      "le luth du ménestrel",
+      "l'orgue de la chapelle",
+      "le tambour de guerre",
+    ],
+    speaker: "Jacquouille",
+    scene:
+      "Jacquouille tourne autour des enceintes du salon en cherchant les troubadours cachés.",
+  },
+  {
+    id: "roue-qui-souffle",
+    medievalName: "la roue qui souffle",
+    modernObject: "le ventilateur",
+    fakes: [
+      "le moulin du meunier",
+      "le soufflet du forgeron",
+      "la voile du moulin",
+    ],
+    speaker: "Jacquouille",
+    scene:
+      "Jacquouille tend les mains vers les pales d'un ventilateur posé sur la commode.",
+  },
 ];
 
 /**
