@@ -41,7 +41,18 @@ interface MemberSeatsProps {
   compact?: boolean;
 }
 
-const TOTAL_SEATS = 5;
+/**
+ * Minimum visible slots when the compagnie is small. We always render
+ * at least 3 silhouettes so a freshly-sealed compagnie with only the
+ * leader doesn't look forlorn — the empty seats read as "il y a de la
+ * place autour du feu". Once the group has ≥ MIN_VISIBLE_SLOTS members,
+ * we drop the empty placeholders entirely and just show everyone.
+ *
+ * No upper bound: the row wraps to multiple lines as members grow,
+ * matching the soft 50-member cap in lib/server/compagnie.ts. Wave 1
+ * had a hard 5-slot grid; we removed that with migration 0013.
+ */
+const MIN_VISIBLE_SLOTS = 3;
 
 export function MemberSeats({
   members,
@@ -49,26 +60,20 @@ export function MemberSeats({
   size = 44,
   compact = false,
 }: MemberSeatsProps) {
-  // Pad to 5 — index 0..members.length-1 are filled, the rest are empty.
-  const seats: Array<CompagnieMember | null> = Array.from(
-    { length: TOTAL_SEATS },
-    (_, i) => members[i] ?? null
-  );
+  // Show all real members + pad with empty seats only if the group is
+  // smaller than MIN_VISIBLE_SLOTS — then the empty seats read as
+  // "there's still room to invite people". For groups ≥ MIN_VISIBLE_SLOTS,
+  // we render only the real members.
+  const emptyCount = Math.max(0, MIN_VISIBLE_SLOTS - members.length);
 
   return (
     <div
-      className="flex justify-center gap-3"
-      aria-label={`${members.length} sur ${TOTAL_SEATS} chevaliers au feu`}
+      // flex-wrap so larger groups flow to multiple rows on phones.
+      // gap-3 vertical and horizontal keeps the rhythm consistent.
+      className="flex flex-wrap justify-center gap-3"
+      aria-label={`${members.length} chevalier${members.length === 1 ? "" : "s"} au feu`}
     >
-      {seats.map((m, i) => {
-        if (m === null) {
-          // Dotted empty seat — same silhouette as SoloHome's EmptySeat,
-          // but rounded-circle (the home version was head+body capsule;
-          // the compagnie version is simpler since these are visually
-          // sigil-replacements).
-          return <EmptySeat key={`empty-${i}`} size={size} />;
-        }
-
+      {members.map((m) => {
         const character = (m.favorite_character ??
           "Godefroy") as CharacterKey;
 
@@ -115,6 +120,13 @@ export function MemberSeats({
           </Link>
         );
       })}
+
+      {/* Pad with dotted empty seats only for tiny compagnies (< 3
+          members) so the home card doesn't look empty. Past that we
+          just show real members in a wrap grid. */}
+      {Array.from({ length: emptyCount }, (_, i) => (
+        <EmptySeat key={`empty-${i}`} size={size} />
+      ))}
     </div>
   );
 }

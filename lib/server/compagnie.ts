@@ -86,11 +86,20 @@ export class CompagnieError extends Error {
 export const INVITE_CODE_MAX_RETRIES = 5;
 
 /**
- * Hard cap matching the trigger in migration 0005. Used here as a guard
- * BEFORE we attempt the insert so we can return a clean
- * `compagnie_full` reason rather than parsing the trigger's RAISE.
+ * Soft application-level cap on compagnie size. Wave 1 had this at 5,
+ * matched by a DB trigger (`enforce_compagnie_member_limit`) — too
+ * small for real friend groups (Gilles flagged the friction). We
+ * dropped the DB trigger in migration 0013 and raised this constant
+ * to 50, which:
+ *   - fits any realistic group (most are < 30)
+ *   - prevents accidental abuse from scripts hammering the join API
+ *   - keeps the `compagnie_full` failure reason useful for FE messaging
+ *     (the pre-insert count check below still surfaces it cleanly)
+ *
+ * If someone needs >50 in their compagnie, raise this and ship —
+ * there's no DB-side wall anymore.
  */
-export const COMPAGNIE_MAX_MEMBERS = 5;
+export const COMPAGNIE_MAX_MEMBERS = 50;
 
 // ─────────────────────────────────────────────────────────────────
 // Pure helpers
