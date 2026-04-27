@@ -198,10 +198,14 @@ export function CompagnieHome({ compagnie, members }: CompagnieHomeProps) {
           ))}
         </div>
 
-        {/* Hero ration card — same as SoloHome */}
-        <Link
-          href="/session"
-          className="relative mb-4 block cursor-pointer rounded-phone border border-gr-gold-deep p-4"
+        {/* Hero ration card — Wave 7e unified one-button flow.
+            Same logic as SoloHome: already_completed=true triggers
+            regenerate-then-navigate, otherwise a plain navigate.
+            The compagnie scope means the regenerate refreshes the
+            shared compagnie ration — all members see the new quotes
+            on their next /api/ration/today read. */}
+        <div
+          className="relative mb-4 rounded-phone border border-gr-gold-deep p-4"
           style={{
             background: "linear-gradient(180deg, #4A3010 0%, #2B1D11 100%)",
             boxShadow:
@@ -234,24 +238,28 @@ export function CompagnieHome({ compagnie, members }: CompagnieHomeProps) {
               />
             ))}
           </div>
-          <Button variant="gold" fullWidth>
-            ⚔ DÉGAINER LA RATION
+          <Button
+            variant="gold"
+            fullWidth
+            disabled={regenerate.isPending}
+            onClick={async () => {
+              if (ration?.already_completed) {
+                try {
+                  await regenerate.mutateAsync();
+                } catch {
+                  return;
+                }
+              }
+              router.push("/session");
+            }}
+          >
+            {regenerate.isPending
+              ? "Tirage en cours…"
+              : ration?.already_completed
+                ? "⚔ NOUVELLE RATION"
+                : "⚔ DÉGAINER LA RATION"}
           </Button>
-        </Link>
-
-        {/* 🎲 Nouvelle ration — same widget as SoloHome. Group scope:
-            the regenerate refreshes the entire compagnie's daily
-            ration row, so all members see the new quotes on their
-            next /api/ration/today read. */}
-        <button
-          type="button"
-          onClick={() => regenerate.mutate()}
-          disabled={regenerate.isPending}
-          className="mb-3 flex w-full items-center justify-center gap-2 rounded-sharp border border-gr-gold/25 bg-gr-coal/40 px-4 py-2.5 font-display text-[11px] uppercase tracking-rune text-gr-vellum-dim transition hover:border-gr-gold-bright hover:text-gr-gold-bright disabled:opacity-50"
-        >
-          <span aria-hidden>🎲</span>
-          {regenerate.isPending ? "Tirage en cours…" : "Nouvelle ration"}
-        </button>
+        </div>
 
         {/* Le Grimoire entry — same CTA as on SoloHome. Browse-mode
             access to every quote / vocabulary entry / anachronism

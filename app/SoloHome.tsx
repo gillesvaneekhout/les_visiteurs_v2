@@ -176,10 +176,22 @@ export function SoloHome() {
           ))}
         </div>
 
-        {/* ── Hero ration card ── */}
-        <Link
-          href="/session"
-          className="relative mb-4 block cursor-pointer rounded-phone border border-gr-gold-deep p-4"
+        {/*
+          ── Hero ration card ──
+          Wave 7e (post-Gilles feedback): unified one-button flow.
+          Starting a ration and "tirer une nouvelle ration" are the
+          same intent — tell me to play. The button now does the
+          right thing automatically:
+            - already_completed=false → navigate, use today's ration
+            - already_completed=true  → regenerate fresh quote_ids in
+              the background (mutation primes the ration cache so
+              /session reads the new content), then navigate.
+          One CTA, smart behaviour. Streak still credits only the
+          first session of the day (server-side in streaks.ts), so
+          replays are pure variety / mastery practice.
+        */}
+        <div
+          className="relative mb-4 rounded-phone border border-gr-gold-deep p-4"
           style={{
             background:
               "linear-gradient(180deg, #4A3010 0%, #2B1D11 100%)",
@@ -214,32 +226,34 @@ export function SoloHome() {
               />
             ))}
           </div>
-          <Button variant="gold" fullWidth>
-            ⚔ DÉGAINER LA RATION
+          <Button
+            variant="gold"
+            fullWidth
+            disabled={regenerate.isPending}
+            onClick={async () => {
+              // Already played today → regenerate before navigating.
+              // mutateAsync waits for the response so the home cache
+              // is primed with fresh quote_ids by the time /session
+              // mounts and reads useRationToday.
+              if (ration?.already_completed) {
+                try {
+                  await regenerate.mutateAsync();
+                } catch {
+                  // Toast already fired in the mutation's onError;
+                  // bail rather than navigate to a stale ration.
+                  return;
+                }
+              }
+              router.push("/session");
+            }}
+          >
+            {regenerate.isPending
+              ? "Tirage en cours…"
+              : ration?.already_completed
+                ? "⚔ NOUVELLE RATION"
+                : "⚔ DÉGAINER LA RATION"}
           </Button>
-        </Link>
-
-        {/*
-          🎲 Nouvelle ration — Wave 7d. Always-visible button that
-          regenerates today's ration with fresh quote_ids. Streak/XP
-          unaffected (only the first session of the day credits). The
-          mutation primes the ration cache directly so the home re-
-          renders with the new theme + the session immediately picks
-          up the new quotes — no manual refresh needed.
-
-          Why visible always (not just after completion): Gilles' ask
-          was "i need to be able to do as many games/rations as i
-          want" — gating it behind completion adds friction.
-        */}
-        <button
-          type="button"
-          onClick={() => regenerate.mutate()}
-          disabled={regenerate.isPending}
-          className="mb-3 flex w-full items-center justify-center gap-2 rounded-sharp border border-gr-gold/25 bg-gr-coal/40 px-4 py-2.5 font-display text-[11px] uppercase tracking-rune text-gr-vellum-dim transition hover:border-gr-gold-bright hover:text-gr-gold-bright disabled:opacity-50"
-        >
-          <span aria-hidden>🎲</span>
-          {regenerate.isPending ? "Tirage en cours…" : "Nouvelle ration"}
-        </button>
+        </div>
 
         {/*
           Le Grimoire entry — secondary CTA below the daily ration.
