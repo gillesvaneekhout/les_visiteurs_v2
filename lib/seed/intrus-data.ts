@@ -326,6 +326,87 @@ export const intrusPuzzles: IntrusPuzzle[] = [
     explanation:
       "Les trois premières sont des élans amoureux ou flatteries (Godefroy reconnaît Frenegonde, elle savoure son corps de pucelle, Jacquouille flatte Ginette). « Pas touche, eh mon couillon ! » est l'inverse parfait : Ginette qui repousse Jacquouille.",
   },
+
+  // ── Insultes corporelles ─────────────────────────────────────────
+  // Theme: insults that target the body — odeur, merdasse, gros pif.
+  // Intruder: same insult-genre but collective and literary register
+  // ("ribambelle de cuistres") — no body-attack, pure noble disdain.
+  {
+    id: "insultes-corporelles-1",
+    theme: "Insultes qui tapent sur le corps",
+    members: ["v2-q04", "v2-q57", "v1-q43"],
+    intruder: "v2-q59",
+    explanation:
+      "Les trois premières attaquent le corps de l'autre (Jacquart en boule de merde, Jacquouille qui pue le bouc, Jacquouille au gros pif). « Quelle ribambelle de cuistres ! » est aussi une insulte mais collective et littéraire — pas une attaque corporelle ciblée.",
+  },
+
+  // ── Reproches féminins ───────────────────────────────────────────
+  // Theme: three different women putting men back in their place
+  // (manières à table, dress code, droit du travail). Intruder: same
+  // female trio register (Ginette) but in observation poétique-crade
+  // mode, not a firm mise au point.
+  {
+    id: "reproches-feminins-1",
+    theme: "Femmes qui rappellent les hommes à l'ordre",
+    members: ["v1-q27", "v1-q31", "v1-q45"],
+    intruder: "v1-q38",
+    explanation:
+      "Les trois premières sont des femmes qui posent une limite ferme à un homme (Frenegonde sur les rôtements à table, Béatrice sur le poncho, Ginette sur l'accident du travail). « Quand tu te mouches, t'as pas l'impression de serrer la main à un vieil ami ? » est Ginette aussi mais en mode observation poétique-crade — pas une mise au point.",
+  },
+
+  // ── Modernité bourgeoise ─────────────────────────────────────────
+  // Theme: descendants speaking the bourgeois / commercial slang of
+  // the late 20th century. Intruder: the small child mixing a medieval
+  // verb (défenestrer) with a TV soap reference — same modern era but
+  // candeur enfantine, not adult street-French.
+  {
+    id: "modernite-descendants-1",
+    theme: "Le langage des descendants modernes",
+    members: ["v1-q35", "v1-q50", "v1-q49"],
+    intruder: "v2-q15",
+    explanation:
+      "Les trois premières sont des descendants en argot bourgeois ou administratif du XXᵉ siècle (clocharde et arche de Noé, rocade, planquer dans la cheminée). « Ils ont défenestré Derrick, maman ! » est l'enfant de Béatrice qui mélange un mot médiéval avec un feuilleton télé — registre candide, pas argot d'adulte.",
+  },
+
+  // ── Révolution Jacquouille ───────────────────────────────────────
+  // Theme: Jacquouille embracing 1789 in V3 — citoyenneté libre,
+  // chant de la Légion, devise républicaine. Intruder: same speaker,
+  // same V3, same energy, but pur juron sans contenu révolutionnaire.
+  {
+    id: "revolution-jacquouille-1",
+    theme: "Jacquouille au cœur de la Révolution",
+    members: ["v3-q16", "v3-q17", "v3-q24"],
+    intruder: "v3-q23",
+    explanation:
+      "Les trois premières sont Jacquouille en V3 qui embrasse la Révolution (libre du servage, chant de la Légion, devise républicaine version mortecouille). « Bordel de merdasse ! » est aussi Jacquouille V3, mais c'est un juron pur — aucune ferveur républicaine dedans.",
+  },
+
+  // ── Cris à plein gosier (V1) ─────────────────────────────────────
+  // Theme: Jacquouille en V1 qui crie ou chante à pleins poumons —
+  // surprise, faim, chant de massacre. Intruder: même registre eructif
+  // mais sorti par Jacquart en V2, autre personnage et autre époque.
+  {
+    id: "jacquouille-gosier-1",
+    theme: "Jacquouille à plein gosier",
+    members: ["v1-q06", "v1-q57", "v1-q07"],
+    intruder: "v2-q23",
+    explanation:
+      "Les trois premières sont Jacquouille en V1 qui crie ou chante de tout son ventre (la grosse bête, grand-faim grand-soif, on lui pèlera le jonc). « Y'en a qui vont twister ! » a la même énergie eructive mais sort de Jacquart en V2 — même volume, mauvaise bouche.",
+  },
+
+  // ── Godefroy en courroux ─────────────────────────────────────────
+  // Theme: Godefroy en mode indignation ou menace — nostalgie revanchée
+  // contre la modernité, lamento sur la nature gâchée, démon à bouter
+  // aux enfers. Intruder: même seigneur, mais en pleine sérénité —
+  // sa présentation nobiliaire posée et fière.
+  {
+    id: "godefroy-courroux-1",
+    theme: "Godefroy en pleine ire",
+    members: ["v1-q32", "v1-q33", "v1-q55"],
+    intruder: "v1-q01",
+    explanation:
+      "Les trois premières sont Godefroy qui s'indigne ou menace (nostalgie des arbres brûlés, infamie de la nature gâchée, démon à bouter aux enfers). « Je suis Godefroy Amaury de Malfète, comte de Montmirail... » est le même seigneur mais en pleine sérénité — une présentation noble et posée, sans la moindre colère.",
+  },
 ];
 
 /**
