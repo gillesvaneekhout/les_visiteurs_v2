@@ -38,6 +38,7 @@ import {
   type CharabiaEntry,
 } from "@/lib/seed/charabia-data";
 import { pickIntrusPuzzle } from "@/lib/seed/intrus-data";
+import { pickAnachronism } from "@/lib/seed/anachronism-data";
 
 // ─────────────────────────────────────────────────────────────────
 // Shared helpers
@@ -361,6 +362,62 @@ export function getTypeExercise(quoteId: string): TypeExercise {
     speaker: q.chr,
     hint: buildHint(target),
     cue: q.scene,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────
+// ExAnachronisme — "Que renomme-t-il ainsi ?"
+// ─────────────────────────────────────────────────────────────────
+
+export interface AnachronismExercise {
+  /** Medieval renaming as it appears in the films. */
+  medievalName: string;
+  /** Speaker most associated with the renaming. */
+  speaker: CharacterKey;
+  /** Optional scene cue, surfaced in the verdict reveal. */
+  scene?: string;
+  /** 4 modern-object options, randomized. One has correct=true. */
+  options: Array<{
+    /** Stable ID — `<entryId>#real` for the truth, `<entryId>#fake<i>` for fakes. */
+    id: string;
+    text: string;
+    correct: boolean;
+  }>;
+}
+
+/**
+ * Build an Anachronisme exercise from a ration_id. Same deterministic
+ * picking pattern as Intrus (rationId mod catalogue size) so the daily
+ * ration is stable across reloads.
+ *
+ * Returns null only if the catalogue is empty (vanishingly unlikely
+ * with 10+ seeded entries). The SessionRunner falls back to ExCloze on
+ * the slot quoteId in that defensive case.
+ */
+export function getAnachronismExercise(
+  rationId: number
+): AnachronismExercise | null {
+  const entry = pickAnachronism(rationId);
+  if (!entry) return null;
+
+  const options = shuffle([
+    {
+      id: `${entry.id}#real`,
+      text: entry.modernObject,
+      correct: true as const,
+    },
+    ...entry.fakes.map((text, i) => ({
+      id: `${entry.id}#fake${i}`,
+      text,
+      correct: false as const,
+    })),
+  ]);
+
+  return {
+    medievalName: entry.medievalName,
+    speaker: entry.speaker,
+    scene: entry.scene,
+    options,
   };
 }
 

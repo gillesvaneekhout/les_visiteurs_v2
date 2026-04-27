@@ -18,7 +18,8 @@
     "cloze:apply-iconic": "node scripts/apply-iconicity-flags.mjs",
     "fakes:check": "node scripts/validate-plausible-fakes.mjs",
     "charabia:check": "node scripts/validate-charabia-data.mjs",
-    "intrus:check": "node scripts/validate-intrus-data.mjs"
+    "intrus:check": "node scripts/validate-intrus-data.mjs",
+    "anachronism:check": "node scripts/validate-anachronism-data.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.2",

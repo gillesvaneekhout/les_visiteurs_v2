@@ -7,17 +7,24 @@
  *   - Verdict drawer slides up between exercises
  *   - Outro renders after step 6 OR when hearts hit 0
  *
- * Slot mapping:
- *   step 0 → ExFragment       (uses quote_ids[0])
- *   step 1 → ExHalfPlusWho    (uses quote_ids[1])
- *   step 2 → ExCloze          (quote_ids[2])
- *   step 3 → ExCloze          (quote_ids[3])
- *   step 4 → ExCloze          (quote_ids[4])
- *   step 5 → ExType           (uses quote_ids[5])
+ * Slot mapping (current — Wave 7a):
+ *   step 0 → ExFragment       (recognise the iconic word — uses quote_ids[0])
+ *   step 1 → ExHalfPlusWho    (speaker + ending — uses quote_ids[1])
+ *   step 2 → ExCloze          (fill the blank — quote_ids[2])
+ *   step 3 → ExCharabia       (define the word — falls back to ExCloze on miss)
+ *   step 4 → ExIntrus         (find the odd quote — puzzle-driven by ration_id)
+ *   step 5 → ExAnachronisme   (medieval rename → modern object — by ration_id)
  *
- * Wave 1c-2a: full cloze corpus is live (`lib/seed/cloze-data.ts` covers
- * all 41 quotes), so the Wave 1b FallbackType branch was removed —
- * every cloze slot now resolves to an ExCloze render unambiguously.
+ * Each slot tests a different cognitive skill — recognition, recall,
+ * completion, comprehension, categorization, translation.
+ *
+ * Wave history:
+ *   1b: shipped Fragment / HalfPlusWho / 3× Cloze / Type with hardcoded data
+ *   1c: derived Fragment / HalfPlusWho / Type from real quoteId (#15)
+ *   6a: plausible-fakes for Fragment + HalfPlusWho (Ctrl-F → real recall)
+ *   6b: replaced 1× Cloze with ExCharabia (vocab comprehension)
+ *   6c: replaced 1× Cloze with ExIntrus (categorical thinking)
+ *   7a: replaced ExType with ExAnachronisme (typing wasn't fun)
  */
 
 "use client";
@@ -29,6 +36,7 @@ import { HUD } from "@/components/HUD";
 import { useRationToday } from "@/lib/hooks/useRationToday";
 import { quotes } from "@/lib/seed/quotes";
 import {
+  getAnachronismExercise,
   getIntrusExercise,
   isCharabiaCandidate,
   reorderForCharabiaSlot,
@@ -39,12 +47,12 @@ import {
   useSessionStore,
 } from "@/lib/stores/session-store";
 import { useVoicePrefSync } from "@/lib/audio/useVoicePrefSync";
+import { ExAnachronisme } from "./exercises/ExAnachronisme";
 import { ExCharabia } from "./exercises/ExCharabia";
 import { ExCloze } from "./exercises/ExCloze";
 import { ExFragment } from "./exercises/ExFragment";
 import { ExHalfPlusWho } from "./exercises/ExHalfPlusWho";
 import { ExIntrus } from "./exercises/ExIntrus";
-import { ExType } from "./exercises/ExType";
 import { Outro } from "./Outro";
 import { Verdict } from "./Verdict";
 
@@ -200,12 +208,35 @@ export function SessionRunner() {
         }
       />
     );
-  } else {
-    // step === 5 → Type
+  } else if (step === 5 && getAnachronismExercise(ration.ration_id) !== null) {
+    // Wave 7a: slot 5 is L'Anachronisme — replaces ExType which Gilles
+    // flagged as not fun (typing breaks the recognition-quiz flow). Same
+    // deterministic-pick pattern as Intrus: rationId mod catalogue. The
+    // slot-5 quoteId from the ration is intentionally unused; the puzzle
+    // is its own unit. We still pass currentQuoteId to answer() for
+    // per-slot stats tracking.
     body = (
-      <ExType
+      <ExAnachronisme
+        rationId={ration.ration_id}
+        onAnswer={(ok, payload) =>
+          answer(currentQuoteId, ok, "", {
+            full: "",
+            who: "",
+            anachronism: payload,
+          })
+        }
+      />
+    );
+  } else {
+    // Defensive fallback: if the anachronism catalogue is somehow empty
+    // (validator would have prevented this), fall back to a Cloze on
+    // the slot quoteId so the player still gets a step, not a crash.
+    body = (
+      <ExCloze
         quoteId={currentQuoteId}
-        onAnswer={(ok) => answer(currentQuoteId, ok, currentTarget)}
+        onAnswer={(ok, lecture) =>
+          answer(currentQuoteId, ok, currentTarget, lecture)
+        }
       />
     );
   }
