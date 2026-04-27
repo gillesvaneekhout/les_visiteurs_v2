@@ -2,10 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { quotes } from "@/lib/seed/quotes";
 import { clozeData } from "@/lib/seed/cloze-data";
+import { charabiaData } from "@/lib/seed/charabia-data";
+import { intrusPuzzles } from "@/lib/seed/intrus-data";
 import {
+  getCharabiaExercise,
   getFragmentExercise,
   getHalfPlusWhoExercise,
+  getIntrusExercise,
   getTypeExercise,
+  isCharabiaCandidate,
+  reorderForCharabiaSlot,
 } from "./exercise-data";
 
 // ─────────────────────────────────────────────────────────────────
@@ -125,6 +131,132 @@ describe("getTypeExercise", () => {
     // for that case at minimum.
     const ex = getTypeExercise("v3-q01"); // "trépasse"
     expect(ex.hint).toContain("1 mot");
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────
+// Wave 6b: getCharabiaExercise + isCharabiaCandidate + reorder
+// ─────────────────────────────────────────────────────────────────
+
+describe("getCharabiaExercise", () => {
+  it("returns null when the quote's iconic word has no charabia entry", () => {
+    // Pick a quote whose iconic word is in the documented skip list
+    // (modern/well-known). v1-q47 = "nazi" — explicit skip.
+    const ex = getCharabiaExercise("v1-q47");
+    expect(ex).toBeNull();
+  });
+
+  it("returns an exercise when the quote's iconic word has a charabia entry", () => {
+    // v1-q03 = "aïeul" — known charabia entry from the seed.
+    const ex = getCharabiaExercise("v1-q03");
+    expect(ex).not.toBeNull();
+    expect(ex!.word).toBeTruthy();
+    expect(ex!.options).toHaveLength(4);
+    const correct = ex!.options.filter((o) => o.correct);
+    expect(correct).toHaveLength(1);
+  });
+
+  it("speaker matches the source quote", () => {
+    const ex = getCharabiaExercise("v1-q03");
+    expect(ex!.speaker).toBe("Godefroy");
+  });
+
+  it("the correct option carries the entry's real definition", () => {
+    const ex = getCharabiaExercise("v1-q03");
+    const correct = ex!.options.find((o) => o.correct)!;
+    expect(correct.text).toBe(charabiaData["aieul"]?.real);
+  });
+
+  it("isCharabiaCandidate reports true exactly when an entry exists", () => {
+    expect(isCharabiaCandidate("v1-q03")).toBe(true); // aïeul
+    expect(isCharabiaCandidate("v1-q47")).toBe(false); // nazi (skipped)
+  });
+});
+
+describe("reorderForCharabiaSlot", () => {
+  it("is a no-op when slot 3 is already charabia-friendly", () => {
+    // Pick a 6-quote ration where slot 3 has a charabia entry.
+    const ration = ["v1-q47", "v1-q47", "v1-q47", "v1-q03", "v1-q47", "v2-q31"];
+    const out = reorderForCharabiaSlot(ration);
+    expect(out).toEqual(ration);
+  });
+
+  it("swaps a charabia-friendly quote into slot 3 when one is elsewhere", () => {
+    // v1-q47 isn't charabia, v1-q03 is. Put v1-q03 in slot 4 and expect
+    // it to swap into slot 3.
+    const ration = ["v1-q47", "v1-q47", "v1-q47", "v1-q47", "v1-q03", "v2-q31"];
+    const out = reorderForCharabiaSlot(ration);
+    expect(out[3]).toBe("v1-q03");
+    expect(out[4]).toBe("v1-q47"); // the one displaced from slot 3
+  });
+
+  it("never moves the slot-0 quote (Fragment slot is sacred)", () => {
+    // Only the slot-0 quote is a charabia candidate; reorder must leave
+    // slot 0 alone and bail rather than violate the Fragment pin.
+    const ration = ["v1-q03", "v1-q47", "v1-q47", "v1-q47", "v1-q47", "v2-q31"];
+    const out = reorderForCharabiaSlot(ration);
+    expect(out[0]).toBe("v1-q03");
+  });
+
+  it("returns input unchanged when no charabia candidates exist anywhere", () => {
+    const ration = ["v1-q47", "v1-q47", "v1-q47", "v1-q47", "v1-q47", "v1-q47"];
+    const out = reorderForCharabiaSlot(ration);
+    expect(out).toEqual(ration);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────
+// Wave 6c: getIntrusExercise — puzzle-driven, not quote-driven
+// ─────────────────────────────────────────────────────────────────
+
+describe("getIntrusExercise", () => {
+  it("returns an exercise with 4 cards when the catalogue is non-empty", () => {
+    expect(intrusPuzzles.length).toBeGreaterThan(0);
+    const ex = getIntrusExercise(0);
+    expect(ex).not.toBeNull();
+    expect(ex!.cards).toHaveLength(4);
+  });
+
+  it("exactly one card has correct=true (the intruder)", () => {
+    const ex = getIntrusExercise(0);
+    const correct = ex!.cards.filter((c) => c.correct);
+    expect(correct).toHaveLength(1);
+  });
+
+  it("the correct card matches the puzzle's intruder ID", () => {
+    const puzzle = intrusPuzzles[0];
+    const ex = getIntrusExercise(0);
+    const correct = ex!.cards.find((c) => c.correct);
+    expect(correct?.id).toBe(puzzle.intruder);
+  });
+
+  it("the 3 non-correct cards are the puzzle's members", () => {
+    const puzzle = intrusPuzzles[0];
+    const ex = getIntrusExercise(0);
+    const memberIds = ex!.cards.filter((c) => !c.correct).map((c) => c.id).sort();
+    expect(memberIds).toEqual([...puzzle.members].sort());
+  });
+
+  it("same rationId returns the same puzzle (deterministic picking)", () => {
+    const a = getIntrusExercise(7)!;
+    const b = getIntrusExercise(7)!;
+    // Theme is the puzzle's theme — stable property to compare.
+    expect(a.theme).toBe(b.theme);
+  });
+
+  it("different rationIds across the catalogue length yield different puzzles", () => {
+    // If there are at least 2 puzzles, two rationIds 1 apart should
+    // resolve to consecutive puzzles which always have distinct themes.
+    if (intrusPuzzles.length >= 2) {
+      const a = getIntrusExercise(0)!;
+      const b = getIntrusExercise(1)!;
+      expect(a.theme).not.toBe(b.theme);
+    }
+  });
+
+  it("negative rationId is handled (Math.abs guard)", () => {
+    const ex = getIntrusExercise(-1);
+    expect(ex).not.toBeNull();
   });
 });
 

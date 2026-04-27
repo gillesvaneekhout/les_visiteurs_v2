@@ -17,7 +17,8 @@
     "cloze:check": "node scripts/validate-cloze-data.mjs",
     "cloze:apply-iconic": "node scripts/apply-iconicity-flags.mjs",
     "fakes:check": "node scripts/validate-plausible-fakes.mjs",
-    "charabia:check": "node scripts/validate-charabia-data.mjs"
+    "charabia:check": "node scripts/validate-charabia-data.mjs",
+    "intrus:check": "node scripts/validate-intrus-data.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.2",

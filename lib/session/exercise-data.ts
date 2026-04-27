@@ -37,6 +37,7 @@ import {
   normalizeCharabiaKey,
   type CharabiaEntry,
 } from "@/lib/seed/charabia-data";
+import { pickIntrusPuzzle } from "@/lib/seed/intrus-data";
 
 // ─────────────────────────────────────────────────────────────────
 // Shared helpers
@@ -432,6 +433,71 @@ export function isCharabiaCandidate(quoteId: string): boolean {
   const cloze = clozeData[quoteId];
   if (!cloze?.blanks?.[0]?.answer) return false;
   return charabiaData[normalizeCharabiaKey(cloze.blanks[0].answer)] !== undefined;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// ExIntrus — "Trouve l'intrus"
+// ─────────────────────────────────────────────────────────────────
+
+export interface IntrusExercise {
+  /** Theme label — shown to the player only after submit. */
+  theme: string;
+  /** Explanation surfaced in the verdict drawer after answer. */
+  explanation: string;
+  /** 4 cards, randomized order. Exactly one has correct=true (the intruder). */
+  cards: Array<{
+    /** Source quote ID — used as stable React key + correctness check. */
+    id: string;
+    /** Quote text shown on the card. */
+    text: string;
+    /** Speaker key — used to render the Sigil badge. */
+    speaker: CharacterKey;
+    /** True for the intruder card (the one the player should pick). */
+    correct: boolean;
+  }>;
+}
+
+/**
+ * Build an Intrus exercise from a ration_id. Uses
+ * `pickIntrusPuzzle(rationId)` to pick deterministically — same
+ * rationId always yields the same puzzle.
+ *
+ * Returns null when the catalogue is empty (caller falls back to
+ * ExCloze on the slot's quoteId). After Wave 6c content lands, this
+ * should never return null in practice.
+ *
+ * Player-facing semantics:
+ *   - The 4 cards are presented in shuffled order (different on each
+ *     mount, like other quote-recognition slots).
+ *   - The "correct" card is the *intruder*. The player must find the
+ *     odd one out, not the matching three.
+ */
+export function getIntrusExercise(rationId: number): IntrusExercise | null {
+  const puzzle = pickIntrusPuzzle(rationId);
+  if (!puzzle) return null;
+
+  const memberCards = puzzle.members.map((id) => {
+    const q = lookup(id);
+    return {
+      id: q.id,
+      text: q.text,
+      speaker: q.chr,
+      correct: false as const,
+    };
+  });
+  const intruderQuote = lookup(puzzle.intruder);
+  const intruderCard = {
+    id: intruderQuote.id,
+    text: intruderQuote.text,
+    speaker: intruderQuote.chr,
+    correct: true as const, // "correct" = "is the intruder we want the player to pick"
+  };
+
+  return {
+    theme: puzzle.theme,
+    explanation: puzzle.explanation,
+    cards: shuffle([...memberCards, intruderCard]),
+  };
 }
 
 /**
