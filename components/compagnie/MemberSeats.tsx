@@ -85,7 +85,12 @@ export function MemberSeats({
             className="flex flex-col items-center gap-1.5"
             style={{ width: size + 8 }}
           >
-            <Sigil name={character} size={size} ring />
+            <Sigil
+              name={character}
+              size={size}
+              ring
+              photoUrl={m.avatar_url}
+            />
             {!compact && (
               <div className="max-w-full truncate font-display text-[10px] font-bold uppercase tracking-rune text-gr-vellum">
                 {m.display_name}

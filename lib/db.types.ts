@@ -137,6 +137,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_url: string | null
           created_at: string
           devise: string | null
           display_name: string
@@ -148,6 +149,7 @@ export type Database = {
           voice_pref: string
         }
         Insert: {
+          avatar_url?: string | null
           created_at?: string
           devise?: string | null
           display_name: string
@@ -159,6 +161,7 @@ export type Database = {
           voice_pref?: string
         }
         Update: {
+          avatar_url?: string | null
           created_at?: string
           devise?: string | null
           display_name?: string

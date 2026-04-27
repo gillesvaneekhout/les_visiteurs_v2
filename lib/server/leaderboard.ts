@@ -51,6 +51,8 @@ export type LeaderboardAggregate = {
   user_id: string;
   display_name: string;
   favorite_character: CharacterKey | null;
+  /** Wave 7f: user-uploaded avatar URL (NULL → character portrait fallback). */
+  avatar_url: string | null;
   xp: number;
   streak: number;
   mastered_count: number;
@@ -107,6 +109,7 @@ export function rankAggregates(args: {
     user_id: a.user_id,
     display_name: a.display_name,
     favorite_character: a.favorite_character,
+    avatar_url: a.avatar_url,
     xp: a.xp,
     streak: a.streak,
     mastered_count: a.mastered_count,
@@ -163,17 +166,22 @@ export async function computeLeaderboard(
   //    member shares the compagnie with us.
   const { data: profileRows, error: profErr } = await supabase
     .from("profiles")
-    .select("id, display_name, favorite_character")
+    .select("id, display_name, favorite_character, avatar_url")
     .in("id", memberIds);
   if (profErr) throw profErr;
   const profilesById = new Map<
     string,
-    { display_name: string; favorite_character: string | null }
+    {
+      display_name: string;
+      favorite_character: string | null;
+      avatar_url: string | null;
+    }
   >();
   for (const p of profileRows ?? []) {
     profilesById.set(p.id, {
       display_name: p.display_name,
       favorite_character: p.favorite_character,
+      avatar_url: p.avatar_url,
     });
   }
 
@@ -230,6 +238,7 @@ export async function computeLeaderboard(
       favorite_character:
         (profile?.favorite_character as CharacterKey | null | undefined) ??
         null,
+      avatar_url: profile?.avatar_url ?? null,
       xp: xpByUser.get(userId) ?? 0,
       streak: streakByUser.get(userId) ?? 0,
       mastered_count: masteredByUser.get(userId) ?? 0,

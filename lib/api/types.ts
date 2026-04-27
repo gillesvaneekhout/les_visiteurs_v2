@@ -27,6 +27,12 @@ export type Profile = {
   /** 0-23 hour, local time, when the daily push fires. */
   ration_hour: number;
   has_onboarded: boolean;
+  /**
+   * Public URL of the user's uploaded avatar (Wave 7f). When NULL the
+   * Sigil falls back to the favorite_character portrait. Stored in the
+   * `avatars` Supabase Storage bucket — see migration 0014.
+   */
+  avatar_url: string | null;
 };
 
 export type RankKey = "pelerin" | "ecuyer" | "chevalier" | "seigneur";
@@ -49,6 +55,7 @@ export type PatchProfileRequest = Partial<
     | "notifs_on"
     | "ration_hour"
     | "has_onboarded"
+    | "avatar_url"
   >
 >;
 export type PatchProfileResponse = Profile;
@@ -132,6 +139,8 @@ export type CompagnieMember = {
   user_id: string;
   display_name: string;
   favorite_character: CharacterKey | null;
+  /** Wave 7f: user-uploaded avatar URL. NULL → falls back to character portrait. */
+  avatar_url: string | null;
   role: "leader" | "member";
   /** ISO timestamp. */
   joined_at: string;
@@ -188,6 +197,8 @@ export type LeaderboardEntry = {
   user_id: string;
   display_name: string;
   favorite_character: CharacterKey | null;
+  /** Wave 7f: user-uploaded avatar URL (NULL → character portrait fallback). */
+  avatar_url: string | null;
   /** XP is a running aggregate of session correct_count + bonuses. */
   xp: number;
   streak: number;

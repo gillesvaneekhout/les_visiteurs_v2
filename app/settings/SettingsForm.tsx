@@ -22,7 +22,7 @@
 
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -36,6 +36,8 @@ import {
   useLeaveCompagnie,
 } from "@/lib/hooks/useCompagnie";
 import type { Profile } from "@/lib/api/types";
+import { Sigil } from "@/components/Sigil";
+import type { CharacterKey } from "@/lib/seed/quotes";
 
 interface SettingsFormProps {
   userEmail: string | null;
@@ -102,6 +104,92 @@ export function SettingsForm({ userEmail }: SettingsFormProps) {
     }
   };
 
+  // ── Avatar upload (Wave 7f) ──
+  // Two paths from the user's perspective:
+  //   1. They click the avatar preview → file picker → upload.
+  //   2. They click "Retirer" (only shown when avatar_url is set) →
+  //      we PATCH avatar_url=null so Sigil falls back to the
+  //      character portrait.
+  //
+  // Why client-side direct-to-Storage upload (not a route handler):
+  //   The avatars bucket has RLS policies that pin `<user-id>/...`
+  //   to auth.uid(), which only works when the request comes from the
+  //   user's authenticated client. Going through a route handler
+  //   would either need service-role (bypasses RLS, hides who's
+  //   uploading) or relay the cookie (works but adds a hop). Direct
+  //   upload from the browser is the documented Supabase pattern.
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const handleAvatarSelect = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file || !profile) return;
+
+    // Light client-side validation. Storage policy will reject anything
+    // outside the user's folder, but we want to fail-fast on size and
+    // type before burning bandwidth.
+    if (!file.type.startsWith("image/")) {
+      toast.error("Choisis une image, ribaud.");
+      return;
+    }
+    const MAX_BYTES = 4 * 1024 * 1024;
+    if (file.size > MAX_BYTES) {
+      toast.error("L'image est trop lourde (max 4 Mo).");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      // Path: <user-id>/<timestamp>.<ext>. The timestamp prefix means
+      // each upload is a distinct object — the RLS policy doesn't
+      // require unique names, but cache-busting matters: same path =
+      // same CDN-cached response, which would show the OLD avatar on
+      // re-upload. Unique paths sidestep cache invalidation entirely.
+      const ext = file.name.split(".").pop()?.toLowerCase() ?? "png";
+      const path = `${profile.id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("avatars")
+        .upload(path, file, {
+          cacheControl: "3600",
+          upsert: false,
+        });
+      if (upErr) {
+        toast.error(`Le pinceau a glissé : ${upErr.message}`);
+        setUploading(false);
+        return;
+      }
+      const { data: pub } = supabase.storage
+        .from("avatars")
+        .getPublicUrl(path);
+      const url = pub.publicUrl;
+      await updateProfile.mutateAsync({ avatar_url: url });
+      toast.success("Beau blason.", { duration: 1500 });
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Erreur inconnue."
+      );
+    } finally {
+      setUploading(false);
+      // Reset the input so the same file can be re-uploaded if the
+      // user wants (e.g. if their first attempt errored).
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleAvatarClear = async () => {
+    try {
+      await updateProfile.mutateAsync({ avatar_url: null });
+      toast.success("Blason retiré.", { duration: 1500 });
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Erreur inconnue."
+      );
+    }
+  };
+
   // ── Sign out ──
   const handleSignOut = async () => {
     try {
@@ -144,6 +232,52 @@ export function SettingsForm({ userEmail }: SettingsFormProps) {
           </div>
         ) : (
           <>
+            {/* ── Avatar (Wave 7f) ──
+              Tap the sigil → file picker → uploads to the `avatars`
+              storage bucket → PATCH avatar_url. "Retirer" reverts to
+              the favorite_character portrait. Hidden file input is
+              triggered by the visible Sigil button so the click target
+              is the photo itself. */}
+            <Row
+              label="Le blason"
+              sub="Ton portrait dans la compagnie"
+            >
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  aria-label="Téléverser un blason"
+                  className="rounded-full transition hover:opacity-80 disabled:opacity-50"
+                >
+                  <Sigil
+                    name={
+                      (profile?.favorite_character as CharacterKey) ??
+                      "Godefroy"
+                    }
+                    size={56}
+                    photoUrl={profile?.avatar_url}
+                  />
+                </button>
+                {profile?.avatar_url && (
+                  <button
+                    type="button"
+                    onClick={handleAvatarClear}
+                    className="rounded-sharp border border-gr-gold/30 bg-gr-ink-2 px-2 py-1 text-[10px] uppercase tracking-rune text-gr-vellum-dim hover:border-gr-gold-bright hover:text-gr-gold-bright"
+                  >
+                    Retirer
+                  </button>
+                )}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleAvatarSelect}
+                />
+              </div>
+            </Row>
+
             {/* ── Display name ──
               PATCHes on blur (not on every keystroke) so we don't spam
               the API while typing. Empty value reverts to the previously
