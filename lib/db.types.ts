@@ -144,6 +144,7 @@ export type Database = {
           favorite_character: string | null
           has_onboarded: boolean
           id: string
+          last_active_at: string | null
           notifs_on: boolean
           ration_hour: number
           voice_pref: string
@@ -156,6 +157,7 @@ export type Database = {
           favorite_character?: string | null
           has_onboarded?: boolean
           id: string
+          last_active_at?: string | null
           notifs_on?: boolean
           ration_hour?: number
           voice_pref?: string
@@ -168,6 +170,7 @@ export type Database = {
           favorite_character?: string | null
           has_onboarded?: boolean
           id?: string
+          last_active_at?: string | null
           notifs_on?: boolean
           ration_hour?: number
           voice_pref?: string

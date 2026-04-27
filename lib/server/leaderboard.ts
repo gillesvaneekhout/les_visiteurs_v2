@@ -53,6 +53,8 @@ export type LeaderboardAggregate = {
   favorite_character: CharacterKey | null;
   /** Wave 7f: user-uploaded avatar URL (NULL → character portrait fallback). */
   avatar_url: string | null;
+  /** Wave 7g: heartbeat timestamp — drives the live-presence dot. */
+  last_active_at: string | null;
   xp: number;
   streak: number;
   mastered_count: number;
@@ -110,6 +112,7 @@ export function rankAggregates(args: {
     display_name: a.display_name,
     favorite_character: a.favorite_character,
     avatar_url: a.avatar_url,
+    last_active_at: a.last_active_at,
     xp: a.xp,
     streak: a.streak,
     mastered_count: a.mastered_count,
@@ -166,7 +169,9 @@ export async function computeLeaderboard(
   //    member shares the compagnie with us.
   const { data: profileRows, error: profErr } = await supabase
     .from("profiles")
-    .select("id, display_name, favorite_character, avatar_url")
+    .select(
+      "id, display_name, favorite_character, avatar_url, last_active_at"
+    )
     .in("id", memberIds);
   if (profErr) throw profErr;
   const profilesById = new Map<
@@ -175,6 +180,7 @@ export async function computeLeaderboard(
       display_name: string;
       favorite_character: string | null;
       avatar_url: string | null;
+      last_active_at: string | null;
     }
   >();
   for (const p of profileRows ?? []) {
@@ -182,6 +188,7 @@ export async function computeLeaderboard(
       display_name: p.display_name,
       favorite_character: p.favorite_character,
       avatar_url: p.avatar_url,
+      last_active_at: p.last_active_at,
     });
   }
 
@@ -239,6 +246,7 @@ export async function computeLeaderboard(
         (profile?.favorite_character as CharacterKey | null | undefined) ??
         null,
       avatar_url: profile?.avatar_url ?? null,
+      last_active_at: profile?.last_active_at ?? null,
       xp: xpByUser.get(userId) ?? 0,
       streak: streakByUser.get(userId) ?? 0,
       mastered_count: masteredByUser.get(userId) ?? 0,

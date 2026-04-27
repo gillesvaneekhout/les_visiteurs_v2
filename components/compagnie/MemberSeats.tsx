@@ -26,6 +26,7 @@ import Link from "next/link";
 import { Sigil } from "@/components/Sigil";
 import type { CompagnieMember } from "@/lib/api/types";
 import type { CharacterKey } from "@/lib/seed/quotes";
+import { isLive } from "@/lib/hooks/useHeartbeat";
 
 interface MemberSeatsProps {
   members: CompagnieMember[];
@@ -90,6 +91,7 @@ export function MemberSeats({
               size={size}
               ring
               photoUrl={m.avatar_url}
+              live={isLive(m.last_active_at)}
             />
             {!compact && (
               <div className="max-w-full truncate font-display text-[10px] font-bold uppercase tracking-rune text-gr-vellum">

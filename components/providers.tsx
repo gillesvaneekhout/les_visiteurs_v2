@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
+import { HeartbeatPing } from "@/components/HeartbeatPing";
 
 /**
  * Client-side providers — wraps the whole tree below the root layout.
@@ -35,6 +36,12 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {/* HeartbeatPing — Wave 7g. Single global mount that fires
+          the presence heartbeat (POST /api/heartbeat) every 60s
+          when the user is authed. No-op for unauthenticated pages
+          (/login, /auth/callback) because useProfile won't resolve
+          to a profile there. */}
+      <HeartbeatPing />
       {children}
       {/*
         Sonner Toaster — Wave 1b uses this for auth feedback (magic-link

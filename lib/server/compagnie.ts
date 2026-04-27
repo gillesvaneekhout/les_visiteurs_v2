@@ -239,13 +239,16 @@ export async function getMyCompagnie(
       display_name: string;
       favorite_character: string | null;
       avatar_url: string | null;
+      last_active_at: string | null;
     }
   >();
 
   if (memberIds.length > 0) {
     const { data: profileRows, error: profErr } = await supabase
       .from("profiles")
-      .select("id, display_name, favorite_character, avatar_url")
+      .select(
+        "id, display_name, favorite_character, avatar_url, last_active_at"
+      )
       .in("id", memberIds);
 
     if (profErr) throw profErr;
@@ -254,6 +257,7 @@ export async function getMyCompagnie(
         display_name: p.display_name,
         favorite_character: p.favorite_character,
         avatar_url: p.avatar_url,
+        last_active_at: p.last_active_at,
       });
     }
   }
@@ -267,6 +271,7 @@ export async function getMyCompagnie(
         (profile?.favorite_character as CharacterKey | null | undefined) ??
         null,
       avatar_url: profile?.avatar_url ?? null,
+      last_active_at: profile?.last_active_at ?? null,
       role: (row.role === "leader" ? "leader" : "member") as
         | "leader"
         | "member",

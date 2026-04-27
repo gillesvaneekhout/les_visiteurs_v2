@@ -29,6 +29,7 @@
 import Link from "next/link";
 import { Sigil } from "@/components/Sigil";
 import { useLeaderboard } from "@/lib/hooks/useLeaderboard";
+import { isLive } from "@/lib/hooks/useHeartbeat";
 import type { CharacterKey } from "@/lib/seed/quotes";
 
 interface LeaderboardWidgetProps {
@@ -146,6 +147,7 @@ function CompagnieLeaderboardCard({
             displayName={entry.display_name}
             character={entry.favorite_character}
             avatarUrl={entry.avatar_url}
+            live={isLive(entry.last_active_at)}
             xp={entry.xp}
             isMe={entry.user_id === userId}
           />
@@ -166,6 +168,7 @@ function CompagnieLeaderboardCard({
               displayName={me.display_name}
               character={me.favorite_character}
               avatarUrl={me.avatar_url}
+              live={isLive(me.last_active_at)}
               xp={me.xp}
               isMe={true}
             />
@@ -185,6 +188,7 @@ function LeaderboardRow({
   displayName,
   character,
   avatarUrl,
+  live,
   xp,
   isMe,
 }: {
@@ -192,6 +196,7 @@ function LeaderboardRow({
   displayName: string;
   character: CharacterKey | null;
   avatarUrl: string | null;
+  live: boolean;
   xp: number;
   isMe: boolean;
 }) {
@@ -220,6 +225,7 @@ function LeaderboardRow({
         name={(character as CharacterKey) ?? "Godefroy"}
         size={24}
         photoUrl={avatarUrl}
+        live={live}
       />
       <div className="flex-1 truncate font-display text-[12px] font-bold text-gr-vellum">
         {displayName}
