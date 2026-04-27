@@ -28,12 +28,17 @@ import { useRouter } from "next/navigation";
 import { HUD } from "@/components/HUD";
 import { useRationToday } from "@/lib/hooks/useRationToday";
 import { quotes } from "@/lib/seed/quotes";
-import { reorderForFragmentSlot } from "@/lib/session/exercise-data";
+import {
+  isCharabiaCandidate,
+  reorderForCharabiaSlot,
+  reorderForFragmentSlot,
+} from "@/lib/session/exercise-data";
 import {
   selectIsDone,
   useSessionStore,
 } from "@/lib/stores/session-store";
 import { useVoicePrefSync } from "@/lib/audio/useVoicePrefSync";
+import { ExCharabia } from "./exercises/ExCharabia";
 import { ExCloze } from "./exercises/ExCloze";
 import { ExFragment } from "./exercises/ExFragment";
 import { ExHalfPlusWho } from "./exercises/ExHalfPlusWho";
@@ -64,12 +69,20 @@ export function SessionRunner() {
   const isDone = useSessionStore(selectIsDone);
 
   // ── Initialise the session when the ration arrives ──
-  // Reorder so the Fragment slot (position 0) gets an iconic punch
-  // word — without it, the exercise degenerates to a Ctrl-F scan
-  // because only one option contains the literal fragment word.
+  // Two reorders chained:
+  //   1. reorderForFragmentSlot — pins an iconic quote at slot 0
+  //      (otherwise Fragment degenerates to a Ctrl-F scan).
+  //   2. reorderForCharabiaSlot — pins a charabia-friendly quote at
+  //      slot 3 when possible (otherwise that slot falls back to
+  //      ExCloze, which is acceptable but loses the vocab-game variety).
+  //
+  // Order matters — Fragment-reorder runs first because its constraint
+  // is stricter (must be iconic). Charabia-reorder respects slot 0.
   useEffect(() => {
     if (ration && quoteIds.length === 0) {
-      begin(reorderForFragmentSlot(ration.quote_ids));
+      const fragmentOrdered = reorderForFragmentSlot(ration.quote_ids);
+      const charabiaOrdered = reorderForCharabiaSlot(fragmentOrdered);
+      begin(charabiaOrdered);
     }
   }, [ration, quoteIds.length, begin]);
 
@@ -130,12 +143,25 @@ export function SessionRunner() {
         onAnswer={(ok) => answer(currentQuoteId, ok, currentTarget)}
       />
     );
+  } else if (step === 3 && isCharabiaCandidate(currentQuoteId)) {
+    // Wave 6b: slot 3 prefers ExCharabia ("que veut dire ce mot ?")
+    // when the active quote's iconic word has a charabia definition.
+    // The reorder helper biases the ration toward putting a
+    // charabia-friendly quote here, but we still gate-check at render
+    // time because (a) reorder may bail when no candidate exists, and
+    // (b) defensive against any future ration shape.
+    body = (
+      <ExCharabia
+        quoteId={currentQuoteId}
+        onAnswer={(ok) => answer(currentQuoteId, ok, currentTarget)}
+      />
+    );
   } else if (step >= 2 && step <= 4) {
-    // Cloze slots — every quote in the corpus has a cloze entry now
-    // (Wave 1c-1 shipped the full 41-entry `lib/seed/cloze-data.ts`),
-    // so we render ExCloze unconditionally. ExCloze itself still
-    // shows a friendly "indisponible" sliver if a quote ID is somehow
-    // missing — defensive belt-and-braces, never triggered in practice.
+    // Cloze slots — every quote in the corpus has a cloze entry now,
+    // so we render ExCloze unconditionally for slots 2 and 4 (slot 3
+    // falls through to here when no charabia entry exists for that
+    // quote). ExCloze itself still shows a friendly "indisponible"
+    // sliver if a quote ID is somehow missing.
     body = (
       <ExCloze
         quoteId={currentQuoteId}

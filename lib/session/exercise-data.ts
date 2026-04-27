@@ -32,6 +32,11 @@ import {
 } from "@/lib/seed/quotes";
 import { clozeData } from "@/lib/seed/cloze-data";
 import { plausibleFakes } from "@/lib/seed/plausible-fakes";
+import {
+  charabiaData,
+  normalizeCharabiaKey,
+  type CharabiaEntry,
+} from "@/lib/seed/charabia-data";
 
 // ─────────────────────────────────────────────────────────────────
 // Shared helpers
@@ -356,4 +361,107 @@ export function getTypeExercise(quoteId: string): TypeExercise {
     hint: buildHint(target),
     cue: q.scene,
   };
+}
+
+// ─────────────────────────────────────────────────────────────────
+// ExCharabia — "Que veut dire ce mot ?"
+// ─────────────────────────────────────────────────────────────────
+
+export interface CharabiaExercise {
+  /** The word being defined, in its original casing (e.g. "Mortecouille"). */
+  word: string;
+  /** Speaker of the source quote — for the verdict-drawer reaction line. */
+  speaker: CharacterKey;
+  /** Source quote text — shown after the answer for context. */
+  sourceQuote: string;
+  /** 4 definition options, randomized. One has correct=true. */
+  options: Array<{
+    /** Stable ID — `<quoteId>#real` for the truth, `<quoteId>#fake<i>` for fakes. */
+    id: string;
+    text: string;
+    correct: boolean;
+  }>;
+}
+
+/**
+ * Build a Charabia exercise from a quote — but only if the quote's
+ * iconic word has an entry in `charabiaData`. Returns `null` otherwise,
+ * which signals the SessionRunner to fall back to a Cloze exercise.
+ *
+ * Why null instead of a default exercise: Charabia is *opt-in* per
+ * quote. A quote where the iconic word is "nazi" or "Polaroïd" doesn't
+ * have an interesting "what does this word mean?" question — Cloze is
+ * a better fit. The ration-builder may also be reordered to put a
+ * charabia-friendly quote in slot 3 (see `reorderForCharabiaSlot`).
+ */
+export function getCharabiaExercise(
+  quoteId: string
+): CharabiaExercise | null {
+  const target = lookup(quoteId);
+  const word = punchWord(quoteId);
+  const key = normalizeCharabiaKey(word);
+  const entry: CharabiaEntry | undefined = charabiaData[key];
+  if (!entry) return null;
+
+  const options = shuffle([
+    {
+      id: `${quoteId}#real`,
+      text: entry.real,
+      correct: true as const,
+    },
+    ...entry.fakes.map((text, i) => ({
+      id: `${quoteId}#fake${i}`,
+      text,
+      correct: false as const,
+    })),
+  ]);
+
+  return {
+    word: entry.word, // preserve original casing from the entry
+    speaker: target.chr,
+    sourceQuote: target.text,
+    options,
+  };
+}
+
+/**
+ * Whether a quote can render as Charabia (its iconic word has a
+ * definition entry).
+ */
+export function isCharabiaCandidate(quoteId: string): boolean {
+  const cloze = clozeData[quoteId];
+  if (!cloze?.blanks?.[0]?.answer) return false;
+  return charabiaData[normalizeCharabiaKey(cloze.blanks[0].answer)] !== undefined;
+}
+
+/**
+ * Reorder a ration's quote_ids so position 3 (the Charabia slot) is a
+ * charabia-friendly quote when possible. Position 0 is left to
+ * `reorderForFragmentSlot` which has a stricter "must be iconic"
+ * constraint, so we ALWAYS run Fragment-reorder first and Charabia-
+ * reorder second on its output.
+ *
+ * If no quote in the ration is charabia-friendly, leaves the order
+ * unchanged — the slot will fall back to Cloze, which is the existing
+ * default for that step.
+ *
+ * Single-swap, minimal disturbance — same pattern as the Fragment
+ * reorder. We never touch position 0 (already pinned by Fragment), so
+ * the swap source can only be from positions 1, 2, 4, 5.
+ */
+export function reorderForCharabiaSlot(quoteIds: string[]): string[] {
+  const SLOT = 3;
+  if (quoteIds.length <= SLOT) return quoteIds;
+  if (isCharabiaCandidate(quoteIds[SLOT])) return quoteIds;
+
+  // Find a charabia-friendly quote elsewhere (excluding slot 0 — pinned
+  // by Fragment reorder).
+  const swapIdx = quoteIds.findIndex(
+    (id, i) => i !== 0 && i !== SLOT && isCharabiaCandidate(id)
+  );
+  if (swapIdx === -1) return quoteIds; // none — Cloze fallback handles it
+
+  const next = quoteIds.slice();
+  [next[SLOT], next[swapIdx]] = [next[swapIdx], next[SLOT]];
+  return next;
 }
