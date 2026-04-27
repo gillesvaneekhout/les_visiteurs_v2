@@ -147,17 +147,32 @@ export async function PATCH(request: Request) {
     );
   }
 
+  // UPSERT instead of UPDATE so the request still succeeds when the
+  // profile row is somehow missing (e.g. a manual data wipe to reset
+  // an account, or a missed handle_new_user trigger). Without this,
+  // the UPDATE finds no row → 500 "Mise à jour refusée." mid-onboarding.
+  //
+  // We pre-fill `display_name` because it's NOT NULL in the schema and
+  // not always part of the patch payload. The patch override wins when
+  // present, so the ON CONFLICT branch correctly applies updates to
+  // existing rows.
+  const fallbackName =
+    (user.user_metadata?.display_name as string | undefined) ??
+    (user.email?.split("@")[0] ?? "Visiteur");
+
   const { data, error } = await supabase
     .from("profiles")
-    .update(update)
-    .eq("id", user.id)
+    .upsert(
+      { id: user.id, display_name: fallbackName, ...update },
+      { onConflict: "id" }
+    )
     .select(
       "id, display_name, devise, favorite_character, voice_pref, notifs_on, ration_hour, has_onboarded"
     )
     .single();
 
   if (error) {
-    console.error("[/api/profile PATCH] update failed", { error });
+    console.error("[/api/profile PATCH] upsert failed", { error });
     return NextResponse.json(
       { error: "internal", message: "Mise à jour refusée." },
       { status: 500 }
