@@ -34,19 +34,33 @@ export function HUD({ step, total, hearts, onQuit }: HUDProps) {
 
   return (
     <div
-      // Same layout vocabulary as prototype's ExerciseHeader.
+      // Same layout vocabulary as prototype's ExerciseHeader. Wave 7h
+      // — added position:relative + z-index so nothing in the
+      // exercise body below can stack over the HUD's controls (Gilles
+      // reported the quit X became unclickable mid-ration).
       style={{
         display: "flex",
         alignItems: "center",
         gap: 10,
-        padding: "10px 14px",
+        // Reduced horizontal padding from 14 → 8 to give the bigger
+        // quit button room — net layout shift is zero because the
+        // button itself absorbs the difference.
+        padding: "10px 8px",
         borderBottom: "1px solid rgba(233,185,73,0.15)",
+        position: "relative",
+        zIndex: 10,
       }}
     >
       <button
         onClick={onQuit}
         // Plain ✕ icon — accessible label, no styling drama.
         aria-label="Abandonner la ration"
+        // Wave 7h: enlarged tap target from 24×24 → 44×44 (Apple's
+        // recommended minimum). The visible glyph stays 18px, but
+        // the hit area now meets accessibility guidelines and works
+        // reliably on mobile Safari which was sometimes missing the
+        // smaller target. touchAction:manipulation stops iOS from
+        // double-tap-to-zoom delaying the click.
         style={{
           background: "transparent",
           border: "none",
@@ -55,8 +69,14 @@ export function HUD({ step, total, hearts, onQuit }: HUDProps) {
           padding: 0,
           display: "grid",
           placeItems: "center",
-          width: 24,
-          height: 24,
+          width: 44,
+          height: 44,
+          // Compensate for the bigger button so the visible row keeps
+          // its tight layout — pulls the icon back to where it lived
+          // visually without adding horizontal whitespace.
+          marginLeft: -8,
+          touchAction: "manipulation",
+          WebkitTapHighlightColor: "rgba(255,214,107,0.2)",
         }}
       >
         <svg
