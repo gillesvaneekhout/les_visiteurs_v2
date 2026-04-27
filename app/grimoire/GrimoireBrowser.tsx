@@ -91,9 +91,18 @@ export function GrimoireBrowser() {
         </div>
       </header>
 
-      {/* Tab strip — sticky so it survives long-list scrolling */}
+      {/* Tab strip — sticky so it survives long-list scrolling.
+          Wave-7c shipped 4 tabs but the original `flex-1 + long
+          labels` combo made the 4th tab clip past the parent's
+          `overflow-hidden`, so users only saw 3. Fix: shorter
+          labels ("Lexique" / "Anachro.") + remove counts from
+          tabs (they're noisy) + horizontal-scroll fallback in
+          case the device is narrower than expected. The tab
+          buttons keep `flex-1` so they distribute equally on
+          phones that fit all four; the `overflow-x-auto` only
+          kicks in if labels still overflow. */}
       <nav
-        className="sticky top-0 z-10 flex gap-1 border-b border-gr-gold/10 bg-gr-coal/95 px-3 py-2 backdrop-blur"
+        className="no-scrollbar sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-gr-gold/10 bg-gr-coal/95 px-3 py-2 backdrop-blur"
         role="tablist"
       >
         <TabButton
@@ -101,31 +110,24 @@ export function GrimoireBrowser() {
           active={tab === "citations"}
           onClick={() => setTab("citations")}
           label="Citations"
-          count={quotes.length}
         />
         <TabButton
           id="vocabulaire"
           active={tab === "vocabulaire"}
           onClick={() => setTab("vocabulaire")}
-          label="Vocabulaire"
-          count={Object.keys(charabiaData).length}
+          label="Lexique"
         />
         <TabButton
           id="anachronismes"
           active={tab === "anachronismes"}
           onClick={() => setTab("anachronismes")}
-          label="Anachronismes"
-          count={anachronismEntries.length}
+          label="Anachro."
         />
         <TabButton
           id="carnet"
           active={tab === "carnet"}
           onClick={() => setTab("carnet")}
           label="Carnet"
-          count={carnetCategories.reduce(
-            (acc, cat) => acc + cat.entries.length,
-            0
-          )}
         />
       </nav>
 
@@ -149,13 +151,11 @@ function TabButton({
   active,
   onClick,
   label,
-  count,
 }: {
   id: string;
   active: boolean;
   onClick: () => void;
   label: string;
-  count: number;
 }) {
   return (
     <button
@@ -164,7 +164,12 @@ function TabButton({
       id={`tab-${id}`}
       aria-selected={active}
       onClick={onClick}
-      className="flex-1 rounded-sharp border px-2 py-1.5 font-display text-[10px] font-black uppercase tracking-rune transition"
+      // flex-1 + min-w-0 lets the buttons distribute evenly when
+      // they fit, and shrink past their text content when they
+      // don't (text truncates with the white-space + overflow).
+      // whitespace-nowrap prevents "Anachro." from wrapping to two
+      // lines on the narrowest phones.
+      className="flex-1 shrink-0 whitespace-nowrap rounded-sharp border px-2 py-1.5 font-display text-[10.5px] font-black uppercase tracking-rune transition"
       style={{
         background: active
           ? "rgba(255,214,107,0.12)"
@@ -174,7 +179,6 @@ function TabButton({
       }}
     >
       {label}
-      <span className="ml-1 text-[9px] font-bold opacity-70">({count})</span>
     </button>
   );
 }

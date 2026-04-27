@@ -1,19 +1,35 @@
 /**
- * LoginForm — client component that handles the magic-link OTP send.
+ * LoginForm — username-only anonymous sign-in.
  *
- * Flow:
- *   1. User types email
- *   2. Submit calls supabase.auth.signInWithOtp({ email, options.emailRedirectTo })
- *   3. On success → switch to "parchemin envoyé" success view
- *   4. On error → toast and stay on the form
+ * Why this is the only path right now
+ * -----------------------------------
+ * Email magic-link via Supabase free-tier hits a hard ~2/hour project-
+ * wide cap, so a handful of friends each requesting a link burns the
+ * budget and locks everyone out. Custom SMTP via Gmail kept failing
+ * the auth handshake, not worth fighting tonight while friends are
+ * blocked.
  *
- * The `emailRedirectTo` deep-links the magic-link button to our
- * /auth/callback handler, which exchanges the code for a session and
- * redirects to /.
+ * So: friends type a name they want shown, click the button, and we
+ * call `supabase.auth.signInAnonymously()` with `data.display_name`
+ * stuffed into user_metadata. The `handle_new_user` Postgres trigger
+ * COALESCEs that field first when populating profiles.display_name,
+ * so the profile is created with the right name — no duplicate ask
+ * during onboarding.
  *
- * If the URL has ?error=auth_callback_failed, we toast on mount —
- * happens when the callback's exchangeCodeForSession() rejected the
- * code (expired, replayed, malformed).
+ * The email-magic-link code is kept under a commented `EMAIL_FLOW`
+ * block at the bottom of this file. When SMTP works (or we add Google
+ * OAuth), un-comment + add a "Lier un courriel" button on the home
+ * screen that calls auth.linkIdentity() — that lets anonymous users
+ * upgrade to a recoverable account without losing progress.
+ *
+ * Cookie / device caveat
+ * ----------------------
+ * Anonymous accounts are bound to the browser's cookies. Friends:
+ *   - SAME browser + SAME device → recognized indefinitely (refresh
+ *     token rotation is on).
+ *   - Different browser, different device, incognito-then-closed,
+ *     cleared cookies → new account, no recovery.
+ * The success view + the sub-button copy reminds them of this.
  */
 
 "use client";
@@ -27,14 +43,18 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 import { WaxSeal } from "@/components/ui/WaxSeal";
 
-// Email-only schema. We use Zod to mirror what the backend will validate
-// in Wave 1c (PATCH /api/profile etc. will use Zod too — keeps both sides
-// consistent.)
+// ── Schema for the username field ────────────────────────────────
+// 1-30 chars after trim. We deliberately don't constrain to a
+// regex — friends use accented French names, apostrophes, dots,
+// emoji-as-suffix; the display_name is rendered as plain text
+// everywhere (HUD, verdict, leaderboard) so injection risk is low.
+// Browser-side maxLength=30 + Zod min/max are enough.
 const loginSchema = z.object({
-  email: z
+  username: z
     .string()
-    .min(1, "Le sceau réclame un courriel.")
-    .email("Ce courriel n'a point l'allure d'un sceau valide."),
+    .trim()
+    .min(1, "Ton nom est trop court, ribaud.")
+    .max(30, "Ton nom est trop long, fieffé bavard."),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
@@ -45,45 +65,13 @@ interface LoginFormProps {
 
 export function LoginForm({ errorParam }: LoginFormProps) {
   const router = useRouter();
-  // sentEmail !== null = "magic link sent" success view
-  const [sentEmail, setSentEmail] = useState<string | null>(null);
-  // Lock the anonymous button while the request is in flight so a
+  // Locks the submit button while the request is in flight so a
   // double-tap doesn't create two accounts on the same device.
-  const [anonLoading, setAnonLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  // ── Anonymous sign-in handler ──
-  // Why we offer this: while custom SMTP is being figured out, the
-  // Supabase free-tier 2-emails/hour cap blocks fresh signins, so
-  // friends getting onboarded for the first time hit "email rate
-  // exceeded" and can't enter at all. Anonymous sign-in creates a
-  // unique user (with a random JWT-bound id) without an email — they
-  // go through normal onboarding, pick their display_name, and play.
-  // No cross-device sync (no email = no recovery), but for the
-  // demo-with-friends use case that's acceptable.
-  const onAnonymousSignIn = async () => {
-    if (anonLoading) return;
-    setAnonLoading(true);
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.signInAnonymously();
-      if (error) {
-        toast.error(`Le sceau anonyme s'est brisé : ${error.message}`);
-        setAnonLoading(false);
-        return;
-      }
-      // Push to home — middleware/profile-loader will route to
-      // /onboarding because has_onboarded is false on the freshly-
-      // created profile.
-      router.push("/");
-      router.refresh();
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Erreur inconnue.";
-      toast.error(msg);
-      setAnonLoading(false);
-    }
-  };
-
-  // ── Show toast if the callback failed (URL ?error=auth_callback_failed) ──
+  // Surface old auth-callback errors as a toast (kept for the day
+  // we re-enable email flow — won't fire under the username-only
+  // path because we never round-trip through /auth/callback).
   useEffect(() => {
     if (errorParam === "auth_callback_failed") {
       toast.error(
@@ -92,83 +80,54 @@ export function LoginForm({ errorParam }: LoginFormProps) {
     }
   }, [errorParam]);
 
-  // ── react-hook-form for ergonomics + zod for validation ──
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<LoginFormValues>({
-    defaultValues: { email: "" },
+    defaultValues: { username: "" },
   });
 
   const onSubmit = async (values: LoginFormValues) => {
-    // Validate first — Zod throws if invalid; rhf catches and surfaces it.
+    if (submitting) return;
     const parsed = loginSchema.safeParse(values);
     if (!parsed.success) {
-      toast.error(parsed.error.issues[0]?.message ?? "Sceau illisible.");
+      toast.error(parsed.error.issues[0]?.message ?? "Nom illisible.");
       return;
     }
+    setSubmitting(true);
 
     try {
       const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.signInWithOtp({
-        email: parsed.data.email,
+      const { error } = await supabase.auth.signInAnonymously({
+        // user_metadata.display_name is read by the handle_new_user
+        // trigger first when populating profiles.display_name (see
+        // 0005_triggers.sql). So the profile is created with the
+        // right name from the start — onboarding doesn't re-ask.
         options: {
-          // Where the magic link sends them after they click. Must match
-          // an Allow-list URL in Supabase Dashboard → Auth settings.
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          data: { display_name: parsed.data.username },
         },
       });
 
       if (error) {
-        toast.error(
-          `Impossible d'envoyer le parchemin : ${error.message}`
-        );
+        toast.error(`Impossible d'entrer : ${error.message}`);
+        setSubmitting(false);
         return;
       }
 
-      // Switch to success view — show the email so they can sanity-check.
-      setSentEmail(parsed.data.email);
+      // Push to home — middleware/profile-loader bounces to
+      // /onboarding because has_onboarded is false on the freshly-
+      // created profile. router.refresh() forces the server-side
+      // cookie state to reload so the redirect uses the new session.
+      router.push("/");
+      router.refresh();
     } catch (e) {
-      // Catches the friendly throw from createSupabaseBrowserClient when
-      // env keys are missing locally.
       const msg = e instanceof Error ? e.message : "Erreur inconnue.";
       toast.error(msg);
+      setSubmitting(false);
     }
   };
 
-  // ── SUCCESS VIEW: parchemin sent ──
-  if (sentEmail) {
-    return (
-      <main className="tx-night relative mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-6 px-6 text-center">
-        <WaxSeal size={72} color="gold">
-          ⚜
-        </WaxSeal>
-        <h1 className="t-quote text-2xl text-gr-gold-bright">
-          Un parchemin t&apos;attend dans tes courriels…
-        </h1>
-        <p className="text-sm leading-relaxed text-gr-vellum-dim">
-          Nous avons scellé un message pour{" "}
-          <span className="text-gr-gold">{sentEmail}</span>.
-          <br />
-          Clique le lien dans le parchemin pour rentrer au feu.
-        </p>
-        <p className="text-xs italic text-gr-vellum-dim opacity-70">
-          Le sceau expire dans une heure. S&apos;il a brûlé, recommence —
-          on n&apos;en parlera point.
-        </p>
-        <button
-          // Plain link-button — let them go back if they typed the wrong email.
-          onClick={() => setSentEmail(null)}
-          className="mt-2 text-xs uppercase tracking-rune text-gr-vellum-dim underline decoration-gr-vellum-dim/30 underline-offset-4"
-        >
-          — j&apos;ai fait erreur sur le sceau —
-        </button>
-      </main>
-    );
-  }
-
-  // ── FORM VIEW ──
   return (
     <main className="tx-night relative mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-6 px-6 text-center">
       <WaxSeal size={64}>⚜</WaxSeal>
@@ -177,11 +136,9 @@ export function LoginForm({ errorParam }: LoginFormProps) {
         <p className="t-rune text-xs tracking-rune-wide text-gr-vellum-dim">
           Le Grimoire
         </p>
-        <h1 className="t-quote text-3xl text-gr-gold-bright">
-          de Montmirail
-        </h1>
+        <h1 className="t-quote text-3xl text-gr-gold-bright">de Montmirail</h1>
         <p className="text-sm italic text-gr-vellum-dim">
-          Présente ton sceau, mon bon seigneur.
+          Quel nom porteras-tu, gentil&nbsp;?
         </p>
       </div>
 
@@ -193,76 +150,53 @@ export function LoginForm({ errorParam }: LoginFormProps) {
       >
         <label className="text-left">
           <span className="t-rune mb-2 block text-[10px] tracking-rune-wide text-gr-vellum-dim">
-            ◆ Ton courriel
+            ◆ Ton nom de gentil
           </span>
           <input
-            type="email"
-            autoComplete="email"
-            placeholder="messire@montmirail.fr"
-            // Native input styled flat to match the medieval-modern vibe.
-            // Sharp corners, gold-on-ink, tight padding.
+            type="text"
+            autoComplete="nickname"
+            inputMode="text"
+            // autoFocus so a friend lands on /login and can start
+            // typing immediately — saves a tap on mobile.
+            autoFocus
+            placeholder="Jacquouille la Fripouille"
+            maxLength={30}
             className="w-full rounded-sharp border border-gr-gold-deep/60 bg-gr-ink-2 px-3 py-3 text-base text-gr-gold-bright placeholder:text-gr-vellum-dim/40 focus:border-gr-gold focus:outline-none focus:ring-1 focus:ring-gr-gold/40"
-            {...register("email", {
-              // RHF native required is on top of Zod — defence in depth.
-              required: true,
-            })}
-            aria-invalid={!!errors.email}
+            {...register("username", { required: true })}
+            aria-invalid={!!errors.username}
           />
-          {errors.email && (
+          {errors.username && (
             <span className="mt-1 block text-xs italic text-gr-blood-bright">
-              {errors.email.message}
+              {errors.username.message}
             </span>
           )}
         </label>
 
-        <Button
-          type="submit"
-          variant="gold"
-          fullWidth
-          disabled={isSubmitting}
-        >
-          {isSubmitting
-            ? "Préparation du sceau…"
-            : "Sceller mon retour"}
+        <Button type="submit" variant="gold" fullWidth disabled={submitting}>
+          {submitting ? "Le voile se lève…" : "⚔ Entrer dans la compagnie"}
         </Button>
       </form>
 
-      <p className="px-4 text-[10px] uppercase tracking-rune text-gr-vellum-dim/60">
-        Pas de mot de passe. Pas d&apos;inscription. Un courriel suffit.
-      </p>
-
-      {/* ─── Anonymous sign-in fallback ─────────────────────────────
-          Friends hitting the email rate-limit (custom SMTP not yet
-          configured) can use this to enter immediately. Visually
-          subordinate (separator + smaller button) so it doesn't
-          tempt people who CAN use email. */}
-      <div className="mt-4 flex w-full items-center gap-3">
-        <div className="h-px flex-1 bg-gr-gold/15" />
-        <span className="t-rune text-[9px] uppercase tracking-rune-wide text-gr-vellum-dim/60">
-          ou
-        </span>
-        <div className="h-px flex-1 bg-gr-gold/15" />
-      </div>
-
-      <button
-        type="button"
-        onClick={onAnonymousSignIn}
-        disabled={anonLoading}
-        className="w-full rounded-sharp border border-gr-gold/25 bg-gr-coal/40 px-4 py-3 font-display text-sm uppercase tracking-rune text-gr-vellum transition hover:border-gr-gold-bright hover:text-gr-gold-bright disabled:opacity-50"
-      >
-        {anonLoading ? (
-          "Le voile se lève…"
-        ) : (
-          <>
-            <span aria-hidden>⌖</span> Entrer en gentil anonyme
-          </>
-        )}
-      </button>
-
       <p className="px-4 text-center text-[10px] italic leading-snug text-gr-vellum-dim/60">
-        Sans courriel. Ton compte vit sur cet appareil — change de
-        navigateur et tu repars de zéro.
+        Pas de courriel, pas de mot de passe. Ton compte vit sur cet
+        appareil — change de navigateur et tu repars de zéro.
       </p>
     </main>
   );
 }
+
+/**
+ * EMAIL_FLOW — kept for reference. Re-enable once SMTP works (Gmail
+ * App Password debugged or Resend domain verified). Add a "Lier un
+ * courriel" button on the home screen that calls
+ * `supabase.auth.linkIdentity({ provider: 'email' })` — that upgrades
+ * the existing anonymous user to a recoverable account without losing
+ * their display_name, streak, mastery, etc.
+ *
+ * Original signInWithOtp call:
+ *
+ *   const { error } = await supabase.auth.signInWithOtp({
+ *     email,
+ *     options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+ *   });
+ */
